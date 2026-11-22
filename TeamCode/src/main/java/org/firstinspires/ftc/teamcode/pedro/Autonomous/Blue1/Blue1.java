@@ -27,17 +27,12 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
-import com.qualcomm.robotcore.hardware.IMU;
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 @Autonomous(name = "Blue1", group = "Blue1")
 public class Blue1 extends LinearOpMode {
     private Follower follower;
     Pose currentPose;
-    //Limelight
-    private IMU imu;
-    private GoBildaPinpointDriver pinpoint;
     Limelight3A limelight;
     private LLResult llResult;
     // Motors & Servos
@@ -177,7 +172,7 @@ public class Blue1 extends LinearOpMode {
     public void runOpMode() {
         Scheduler.reset();
 
-        Limelight3A limelight = hardwareMap.get(Limelight3A.class, "limelight");
+        limelight = hardwareMap.get(Limelight3A.class, "limelight");
         limelight.pipelineSwitch(1);
         limelight.start();
 
@@ -242,7 +237,7 @@ public class Blue1 extends LinearOpMode {
                         int IdNum = llResult.getFiducialResults().get(0).getFiducialId();
                         if (IdNum == 42 || IdNum == 43 || IdNum == 44 || IdNum == 45)
                             hive1_up = true;
-                        else if (IdNum == 37 || IdNum == 38 || IdNum == 39 || IdNum == 40)
+                        else if (IdNum == 38 || IdNum == 39 || IdNum == 40 || IdNum == 41)
                             hive2_up = true;
                         telemetry.addData("No Hive Tip, Id = ", IdNum);
                         Scheduler.schedule(ShootAtPosition());

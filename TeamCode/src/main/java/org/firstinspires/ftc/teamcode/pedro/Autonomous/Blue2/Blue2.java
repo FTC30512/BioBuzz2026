@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.pedro.Autonomous.Blue2;
 
-import static com.pedropathing.api.Paths.curve;
-import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
@@ -27,16 +25,11 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
-import com.qualcomm.robotcore.hardware.IMU;
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 @Autonomous(name = "Blue2", group = "Blue2")
 public class Blue2 extends LinearOpMode {
     private Follower follower;
-    //Limelight
-    private IMU imu;
-    private GoBildaPinpointDriver pinpoint;
     Limelight3A limelight;
     private LLResult llResult;
     // Motors & Servos

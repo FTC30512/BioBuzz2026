@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.pedro.Autonomous.Red2;
 
-import static com.pedropathing.api.Paths.curve;
-import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
@@ -27,16 +25,9 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
-import com.qualcomm.robotcore.hardware.IMU;
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 @Autonomous(name = "Red2", group = "Red2")
 public class Red2 extends LinearOpMode {
-
     private Follower follower;
-
-    //Limelight
-    private IMU imu;
-    private GoBildaPinpointDriver pinpoint;
     Limelight3A limelight;
     private LLResult llResult;
     // Motors & Servos
@@ -128,7 +119,7 @@ public class Red2 extends LinearOpMode {
     public void runOpMode() {
         Scheduler.reset();
 
-        Limelight3A limelight = hardwareMap.get(Limelight3A.class, "limelight");
+        limelight = hardwareMap.get(Limelight3A.class, "limelight");
         limelight.pipelineSwitch(2);
         limelight.start();
 

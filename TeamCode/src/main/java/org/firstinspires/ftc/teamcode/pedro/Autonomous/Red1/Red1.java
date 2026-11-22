@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.pedro.Autonomous.Red1;
 
-import static com.pedropathing.api.Paths.curve;
-import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
@@ -27,20 +25,12 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
-import com.qualcomm.robotcore.hardware.IMU;
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 @Autonomous(name = "Red1", group = "Red1")
 public class Red1 extends LinearOpMode {
-
     private Follower follower;
-
     Pose currentPose;
-
-    //Limelight
-    private IMU imu;
-    private GoBildaPinpointDriver pinpoint;
     Limelight3A limelight;
     private LLResult llResult;
     // Motors & Servos
@@ -55,7 +45,6 @@ public class Red1 extends LinearOpMode {
     private static final long COLLECT_FLOWER_TIME_MS = 3000;
     private static final long LOWER_DOLPHIN_TIME_MS = 1000;
     private final ElapsedTime matchTimer = new ElapsedTime();
-
     private boolean hive1_up = false;
     private boolean hive2_up = false;
     private boolean done_execute = false;
@@ -64,7 +53,6 @@ public class Red1 extends LinearOpMode {
     private boolean forceParked = false;
     //Poses
     private final PoseFactory poseFactory = PoseFactory.degrees();
-
     private final Pose start = poseFactory.of(83, 132.5, 270);
     private final Pose shoot1 = poseFactory.of(114, 123, 235);
     private final Pose blueGardenStart = poseFactory.of(119, 130, 0);
@@ -184,7 +172,7 @@ public class Red1 extends LinearOpMode {
     public void runOpMode() {
         Scheduler.reset();
 
-        Limelight3A limelight = hardwareMap.get(Limelight3A.class, "limelight");
+        limelight = hardwareMap.get(Limelight3A.class, "limelight");
         limelight.pipelineSwitch(2);
         limelight.start();
 
@@ -247,9 +235,9 @@ public class Red1 extends LinearOpMode {
                     telemetry.addLine("Loaded");
                     if (llResult != null && llResult.isValid() && !llResult.getFiducialResults().isEmpty()) {
                         int IdNum = llResult.getFiducialResults().get(0).getFiducialId();
-                        if (IdNum == 42 || IdNum == 43 || IdNum == 44 || IdNum == 45)
+                        if (IdNum == 34 || IdNum == 35 || IdNum == 36 || IdNum == 37)
                             hive1_up = true;
-                        else if (IdNum == 37 || IdNum == 38 || IdNum == 39 || IdNum == 40)
+                        else if (IdNum == 30 || IdNum == 31 || IdNum == 32 || IdNum == 33)
                             hive2_up = true;
                         telemetry.addData("No Hive Tip, Id = ", IdNum);
                         Scheduler.schedule(ShootAtPosition());
