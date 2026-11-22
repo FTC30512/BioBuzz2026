@@ -283,7 +283,7 @@ public class BlueTeleOp extends LinearOpMode {
                 setDrivePower(0, 0, 0, 0);
                 leftCR.setPower(-1);
                 rightCR.setPower(1);
-                integration.setPower(1);
+                integration.setPower(-1);
                 break;
         }
     }
