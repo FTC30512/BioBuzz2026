@@ -46,8 +46,6 @@ public class Blue2 extends LinearOpMode {
     private boolean hiveTipped = false;
     private boolean done_execute = false;
     private boolean done_auto = false;
-    private boolean position1 = false;
-
     private Pose currentPose;
     private final ElapsedTime matchTimer = new ElapsedTime();
     private boolean forceParked = false;
@@ -92,11 +90,27 @@ public class Blue2 extends LinearOpMode {
     public void waitForTip() {
         hiveTipped = false;
         while (!hiveTipped) {
+            telemetry.addData("Runtime: ", getRuntime());
+            telemetry.addData("Match Timer in Seconds: ", matchTimer.seconds());
             llResult = limelight.getLatestResult();
             if (llResult != null && llResult.isValid()) {
                 if (!llResult.getFiducialResults().isEmpty()) {
+                    telemetry.addLine("Hive tip detected!");
+                    telemetry.update();
                     hiveTipped = true;
                 }
+            } else {
+                telemetry.addLine("Waiting for tip...");
+                telemetry.update();
+            }
+            if ((!forceParked && getRuntime() >= 25.0) || done_auto) {
+                Scheduler.reset();
+                Scheduler.schedule(Shoot1ToHome());
+                telemetry.addLine("ABORTING");
+                telemetry.update();
+                forceParked = true;
+                done_execute = false;
+                break;
             }
         }
     }
@@ -106,19 +120,17 @@ public class Blue2 extends LinearOpMode {
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
                 instant(this::dontShoot),
-                instant(this::doneAuto),
-                instant(this::doneExecute)
+                instant(this::doneAuto)
         );
     }
-    public Command ShootPosition1() {
+    public Command ShootOtherSide() {
         return sequential(
-                // shoot on same side to tip hive
+                // shoot on other side to tip hive
                 follow(follower, goToShoot1()),
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
                 instant(this::dontShoot),
-                instant(this::doneAuto),
-                instant(this::doneExecute)
+                instant(this::doneAuto)
         );
     }
     public void doneExecute() {
@@ -132,16 +144,16 @@ public class Blue2 extends LinearOpMode {
                 //wait for hive to tip
                 instant(this::waitForTip),
                 //shoot
-                instant(this::shoot),
+//                instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
-                instant(this::dontShoot),
+//                instant(this::dontShoot),
                 //collect blueFlower1
                 follow(follower, shoot2_blueFlower1Start()),
-                instant(this::lowerDolphin),
+//                instant(this::lowerDolphin),
                 follow(follower, blueFlower1Start_blueFlower1End()),
                 waitMs(LOWER_DOLPHIN_TIME_MS),
                 follow(follower, blueFlower1End_blueFlower1Start()),
-                instant(this::liftDolphin),
+//                instant(this::liftDolphin),
                 //return to shoot position
                 follow(follower, blueFlower1Start_shoot2()),
                 instant(this::doneExecute)
@@ -153,7 +165,6 @@ public class Blue2 extends LinearOpMode {
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
                 instant(this::dontShoot),
-                // do waitForTip() again to make sure opponent didn't alerady
                 follow(follower, shoot2_home())
         );
     }
@@ -194,9 +205,12 @@ public class Blue2 extends LinearOpMode {
 
         waitForStart();
         resetRuntime();
+        matchTimer.reset();
         schedule(Start());
 
         while (opModeIsActive()) {
+            telemetry.addData("Runtime: ", getRuntime());
+            telemetry.addData("Match Timer: ", matchTimer.seconds());
             llResult = limelight.getLatestResult();
             currentPose = follower.pose();
 //            telemetry.addLine("Runtime: " + getRuntime());
@@ -207,17 +221,11 @@ public class Blue2 extends LinearOpMode {
             Scheduler.execute();
             telemetry.addLine("Still executing the Start");
 
-            if ((!forceParked && matchTimer.seconds() >= 25.0) || done_auto) {
+            if ((!forceParked && getRuntime() >= 25.0) || done_auto) {
                 Scheduler.reset();
-                if(position1)
-                {
-                    Scheduler.schedule(Shoot1ToHome());
-                }
-                else{
-                    schedule(follow(follower, shoot2_home()));
-                }
+                Scheduler.schedule(Shoot1ToHome());
+                telemetry.addLine("ABORTING");
                 telemetry.update();
-                telemetry.addLine("GOING to PARK");
                 forceParked = true;
                 done_execute = false;
             }
@@ -226,13 +234,15 @@ public class Blue2 extends LinearOpMode {
                 telemetry.update();
                 done_execute = false;
                 telemetry.addLine("Loaded");
-                if (llResult != null && llResult.isValid() && !llResult.getFiducialResults().isEmpty()) {
-                    telemetry.addLine("Hive Tip Identified");
-                    Scheduler.schedule(ShootAtPosition());
+                if (llResult != null && llResult.isValid()) {
+                    if (!llResult.getFiducialResults().isEmpty()) {
+                        telemetry.addLine("No Second Hive Tip Yet");
+                        Scheduler.schedule(ShootAtPosition());
+                    }
                 } else {
                     telemetry.addLine("Hive Tip Identified");
-                    telemetry.addLine("Going to Hive 1");
-                    Scheduler.schedule(ShootPosition1());
+                    telemetry.addLine("Going to Other Side for Shooting");
+                    Scheduler.schedule(ShootOtherSide());
                 }
             }
 //
@@ -274,7 +284,6 @@ public class Blue2 extends LinearOpMode {
         return Paths.curve(midwaygoinghome, midwaypoint_homeCP, home).linear(midwaygoinghome, home);
     }
     public Path goToShoot1(){
-        position1 = true;
         return Paths.line(currentPose, shoot1).linear(currentPose, shoot1);
     }
 }
