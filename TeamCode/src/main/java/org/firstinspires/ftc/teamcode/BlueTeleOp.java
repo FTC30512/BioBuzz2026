@@ -18,7 +18,10 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
-import com.qualcomm.robotcore.util.Range;
+
+import com.pedropathing.math.Pose;
+import com.pedropathing.utils.Angle;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -48,6 +51,13 @@ public class BlueTeleOp extends LinearOpMode {
     private double Kp = 255.0, Ki = 0.0, Kd = 0.0, Kf = 11.62;
     private boolean is_lowered = false;
     private double tag_offset = 0;
+    private final Pose2D home = new Pose2D(DistanceUnit.INCH, 11, 96, AngleUnit.DEGREES, 0);
+
+    private final Pose2D hive1 = new Pose2D(DistanceUnit.INCH, 58, 58, AngleUnit.DEGREES, 0);
+
+    private final Pose2D hive2 = new Pose2D(DistanceUnit.INCH, 58, 84, AngleUnit.DEGREES, 0);
+
+
     private boolean lastLeftBumper = false;
 
     // --- Auto-Aim & Shoot State Machine ---
@@ -93,7 +103,7 @@ public class BlueTeleOp extends LinearOpMode {
             shooter_speed = 1350;
 
 
-            shooter.setVelocity(shooter_speed);
+            //shooter.setVelocity(shooter_speed);
             pinpoint.update();
 
             if (gamepad1.b) {
@@ -104,7 +114,7 @@ public class BlueTeleOp extends LinearOpMode {
             if (gamepad1.y) {
                 intake.setPower(-1);
             } else {
-                intake.setPower(1);
+//                intake.setPower(1);
             }
 
             if (gamepad1.dpad_up) {
@@ -154,6 +164,8 @@ public class BlueTeleOp extends LinearOpMode {
             } else {
                 telemetry.addData("Tag Detected", false);
             }
+
+            telemetry.addData("Calculated angle", calculateHeading());
             telemetry.update();
         }
     }
@@ -196,7 +208,9 @@ public class BlueTeleOp extends LinearOpMode {
                 GoBildaPinpointDriver.EncoderDirection.FORWARD
         );
         pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        pinpoint.resetPosAndIMU();
+
+        pinpoint.setHeading(0, AngleUnit.DEGREES);
+        pinpoint.setPosition(home);
 
         ElapsedTime calibTimer = new ElapsedTime();
         while (!isStopRequested() && calibTimer.seconds() < 1.0) {
@@ -233,29 +247,24 @@ public class BlueTeleOp extends LinearOpMode {
     private void handleAutoAimAndShoot() {
         switch (shootState) {
             case IDLE:
-                if (llResult != null && llResult.isValid()) {
-                    // Snapshot target heading using Pinpoint + Limelight Tx
-                    // NOTE: If robot turns away from the tag, change '-' to '+' below
-                    targetHeadingDeg = normalizeAngle(getHeading() - (llResult.getTx() + tag_offset));
-                    lastTurnError = getHeadingError(targetHeadingDeg);
+                if (pinpoint.getPosition() != null) {
+                    lastTurnError = getHeadingError(calculateHeading());
                     aimTimer.reset();
                     settleTimer.reset();
                     shootState = ShootState.AIMING;
                 } else {
-                    // No AprilTag visible: stop wheels and fire immediately
                     setDrivePower(0, 0, 0, 0);
                     shootState = ShootState.SHOOTING;
                 }
                 break;
 
             case AIMING:
-                double error = getHeadingError(targetHeadingDeg);
+                double error = getHeadingError(calculateHeading());
                 double derivative = error - lastTurnError;
                 lastTurnError = error;
 
                 if (Math.abs(error) <= AIM_TOLERANCE_DEG) {
                     setDrivePower(0, 0, 0, 0);
-                    // Wait 80ms settled on target before feeding shooter
                     if (settleTimer.milliseconds() > 80) {
                         shootState = ShootState.SHOOTING;
                     }
@@ -272,7 +281,6 @@ public class BlueTeleOp extends LinearOpMode {
                     setDrivePower(-power, -power, power, power);
                 }
 
-                // Safety timeout (1.2s) so robot always shoots even if blocked
                 if (aimTimer.seconds() > 1.2) {
                     setDrivePower(0, 0, 0, 0);
                     shootState = ShootState.SHOOTING;
@@ -283,7 +291,7 @@ public class BlueTeleOp extends LinearOpMode {
                 setDrivePower(0, 0, 0, 0);
                 leftCR.setPower(-1);
                 rightCR.setPower(1);
-                integration.setPower(1);
+//                integration.setPower(1);
                 break;
         }
     }
@@ -314,6 +322,20 @@ public class BlueTeleOp extends LinearOpMode {
     }
 
     public void resetHeading() {
+        pinpoint.setHeading(0, AngleUnit.DEGREES);
         headingOffsetDeg = pinpoint.getHeading(AngleUnit.DEGREES);
+    }
+    public double calculateHeading(){
+        double x_offset = 0, y_offset = 0;
+
+        if (pinpoint.getPosition().getY(DistanceUnit.INCH) < 72){
+            x_offset = hive1.getX(DistanceUnit.INCH)- pinpoint.getPosX(DistanceUnit.INCH);
+            y_offset = hive1.getY(DistanceUnit.INCH)- pinpoint.getPosY(DistanceUnit.INCH);
+        } else {
+            x_offset = hive2.getX(DistanceUnit.INCH)- pinpoint.getPosX(DistanceUnit.INCH);
+            y_offset = hive2.getY(DistanceUnit.INCH)- pinpoint.getPosY(DistanceUnit.INCH);
+        }
+
+        return Math.toDegrees(Math.atan2(y_offset,x_offset));
     }
 }
