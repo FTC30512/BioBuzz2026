@@ -57,7 +57,6 @@ public class BlueTeleOp extends LinearOpMode {
 
     private final Pose2D hive2 = new Pose2D(DistanceUnit.INCH, 58, 84, AngleUnit.DEGREES, 0);
 
-
     private boolean lastLeftBumper = false;
 
     // --- Auto-Aim & Shoot State Machine ---
@@ -253,6 +252,7 @@ public class BlueTeleOp extends LinearOpMode {
                     settleTimer.reset();
                     shootState = ShootState.AIMING;
                 } else {
+                    // No AprilTag visible: stop wheels and fire immediately
                     setDrivePower(0, 0, 0, 0);
                     shootState = ShootState.SHOOTING;
                 }
