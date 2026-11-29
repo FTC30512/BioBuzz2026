@@ -8,10 +8,9 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.Servo;
 
-@TeleOp(name = "getDistance", group = "Vision")
-public class getDistance extends LinearOpMode {
+@TeleOp(name = "testShooter", group = "Vision")
+public class testShooter extends LinearOpMode {
     private Limelight3A limelight;
 
     @Override
@@ -25,8 +24,8 @@ public class getDistance extends LinearOpMode {
 
         CRServo leftCR, rightCR;
 
-        // Changed to RUN_USING_ENCODER so setVelocity() and your PIDF values actually work
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+//        counterRoller.setDirection(DcMotorSimple.Direction.REVERSE);
         shooter.setDirection(DcMotorSimple.Direction.REVERSE);
         counterRoller.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         leftCR = hardwareMap.get(CRServo.class, "leftCR");
@@ -42,13 +41,14 @@ public class getDistance extends LinearOpMode {
         telemetry.update();
 
         double speed = 760;
-        double ta=0;
+        double counterOffset = 1000;
+        double offsetStep = 50;
+        double ta = 0;
 
-        // Track the previous loop's button states
         boolean prevLeftBumper = false;
         boolean prevRightBumper = false;
-
-        double shooter_speed;
+        boolean prevDpadUp = false;
+        boolean prevDpadDown = false;
 
         waitForStart();
 
@@ -64,43 +64,46 @@ public class getDistance extends LinearOpMode {
                 telemetry.addData("Limelight", "No Target Detected");
             }
 
-
-            // Read current bumper states
             boolean currLeftBumper = gamepad1.left_bumper;
             boolean currRightBumper = gamepad1.right_bumper;
+            boolean currDpadUp = gamepad1.dpad_up;
+            boolean currDpadDown = gamepad1.dpad_down;
 
-            // Only change speed on the exact loop the button is pressed (false -> true)
             if (currLeftBumper && !prevLeftBumper) {
                 speed -= 15;
             }
             if (currRightBumper && !prevRightBumper) {
                 speed += 15;
             }
+            if (currDpadUp && !prevDpadUp) {
+                counterOffset += offsetStep;
+            }
+            if (currDpadDown && !prevDpadDown) {
+                counterOffset -= offsetStep;
+            }
 
-            // Save current states for the next loop
             prevLeftBumper = currLeftBumper;
             prevRightBumper = currRightBumper;
+            prevDpadUp = currDpadUp;
+            prevDpadDown = currDpadDown;
 
             if (gamepad1.right_trigger > 0.5) {
                 shooter.setDirection(DcMotorSimple.Direction.REVERSE);
-
             }
 
-
-
             shooter.setVelocity(speed);
-            counterRoller.setVelocity(speed+2500);
+            counterRoller.setVelocity(speed + counterOffset);
 
             leftCR.setPower(-1);
             rightCR.setPower(1);
 
-
             telemetry.addData("Shooter Speed", speed);
             telemetry.addData("Actual Velocity", shooter.getVelocity());
+            telemetry.addData("Counter Offset", counterOffset);
+            telemetry.addData("Counter Target Velocity", speed + counterOffset);
             telemetry.update();
         }
 
-        // Stop polling when the OpMode ends
         limelight.stop();
     }
 }

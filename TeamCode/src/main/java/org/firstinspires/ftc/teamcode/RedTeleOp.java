@@ -235,15 +235,12 @@ public class RedTeleOp extends LinearOpMode {
         switch (shootState) {
             case IDLE:
                 if (llResult != null && llResult.isValid()) {
-                    // Snapshot target heading using Pinpoint + Limelight Tx
-                    // NOTE: If robot turns away from the tag, change '-' to '+' below
                     targetHeadingDeg = normalizeAngle(getHeading() - (llResult.getTx() + tag_offset));
                     lastTurnError = getHeadingError(targetHeadingDeg);
                     aimTimer.reset();
                     settleTimer.reset();
                     shootState = ShootState.AIMING;
                 } else {
-                    // No AprilTag visible: stop wheels and fire immediately
                     setDrivePower(0, 0, 0, 0);
                     shootState = ShootState.SHOOTING;
                 }

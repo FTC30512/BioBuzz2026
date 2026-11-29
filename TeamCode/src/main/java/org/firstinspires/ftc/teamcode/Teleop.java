@@ -7,6 +7,8 @@
 
 package org.firstinspires.ftc.teamcode;
 
+import android.annotation.SuppressLint;
+
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
@@ -19,15 +21,13 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import com.pedropathing.math.Pose;
-import com.pedropathing.utils.Angle;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
-@TeleOp(name = "Blue TeleOp", group = "Main")
-public class BlueTeleOp extends LinearOpMode {
+@TeleOp(name = "TeleOp", group = "Main")
+public class Teleop extends LinearOpMode {
     private ElapsedTime runtime = new ElapsedTime();
 
     // --- Motors & Servos ---
@@ -79,6 +79,7 @@ public class BlueTeleOp extends LinearOpMode {
     private static final double MAX_TURN_POWER = 0.65;  // Maximum turn speed
     private static final double AIM_TOLERANCE_DEG = 2;
 
+    @SuppressLint("DefaultLocale")
     @Override
     public void runOpMode() {
         // --- Initialize hardware ---
@@ -109,6 +110,18 @@ public class BlueTeleOp extends LinearOpMode {
                 resetHeading();
             }
 
+            if (gamepad1.x){
+                pinpoint.setPosition(
+                        new Pose2D(
+                                DistanceUnit.INCH,
+                                9.0,
+                                8.5,
+                                AngleUnit.DEGREES,
+                                0
+                        )
+                );
+            }
+
             // --- Intake ---
             if (gamepad1.y) {
                 intake.setPower(-1);
@@ -120,11 +133,9 @@ public class BlueTeleOp extends LinearOpMode {
                 intake.setPower(0);
             }
 
-            // --- Limelight Update ---
             limelight.updateRobotOrientation(getRawHeading());
             llResult = limelight.getLatestResult();
 
-            // --- Driving & Auto-Aim/Shoot ---
             boolean triggerPressed = gamepad1.right_trigger > 0.5;
 
             if (triggerPressed) {
@@ -135,11 +146,9 @@ public class BlueTeleOp extends LinearOpMode {
                 rightCR.setPower(0);
                 integration.setPower(0);
 
-                // Only allow manual driving when not auto-aiming/shooting
                 movement.drive(Math.toRadians(getHeading()));
             }
 
-            // --- Dolphin Flap Toggle ---
             boolean currentLeftBumper = gamepad1.left_bumper;
             if (currentLeftBumper && !lastLeftBumper) {
                 if (is_lowered) {
@@ -252,7 +261,6 @@ public class BlueTeleOp extends LinearOpMode {
                     settleTimer.reset();
                     shootState = ShootState.AIMING;
                 } else {
-                    // No AprilTag visible: stop wheels and fire immediately
                     setDrivePower(0, 0, 0, 0);
                     shootState = ShootState.SHOOTING;
                 }
