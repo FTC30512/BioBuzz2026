@@ -15,8 +15,8 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-
 public class Constants {
+    public static String ROBOT_CONFIGURATION = "meet1"; //"test"
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
         c.frontLeftName.set("leftFront");
         c.frontRightName.set("rightFront");
@@ -27,7 +27,6 @@ public class Constants {
         c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
         c.backRightDirection.set(DcMotorSimple.Direction.REVERSE);
     });
-
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
@@ -64,7 +63,60 @@ public class Constants {
                 c.naturalStrafeDeceleration.set(55.95401130225255);
             }
     );
+    public static MecanumConfig test_drivetrainConfig = new MecanumConfig(c -> {
+        c.frontLeftName.set("leftFront");
+        c.frontRightName.set("rightFront");
+        c.backLeftName.set("leftRear");
+        c.backRightName.set("rightRear");
+        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
+    });
+    public static PinpointConfig test_localizerConfig = new PinpointConfig(c -> {
+        c.name.set("pinpoint");
+        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+        c.xPodOffset.set(-5.25);
+        c.yPodOffset.set(5.25);
+        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
+        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
+        c.globalDistanceUnit.set(DistanceUnit.INCH);
+        c.offsetUnits.set(DistanceUnit.INCH);
+    });
+    public static ForesightConfig test_foresightConfig = new ForesightConfig(
+            c -> {
+                Controller primaryTranslationalForward = Controller.proportional(0.3427794610828041);
+                Controller secondaryTranslationalForward = Controller.proportional(0.12664785163420791);
+                Controller primaryTranslationalLateral = Controller.proportional(0.4871207443974941);
+                Controller secondaryTranslationalLateral = Controller.proportional(0.17997809894886274);
+
+                c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
+                c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
+
+                c.coast.set(Controller.proportionalFeedforward(0.018752680608852927));
+                c.brake.set(Controller.proportionalFeedforward(0.015939778517524986));
+
+                c.headingFeedback.set(Controller.proportional(4.330563470329443));
+                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.04620651486019679, 0.008125626678465298));
+
+                c.linearBrakeCoefficients.set(Matrix.diag(0.0801411321102565, 0.10767291417380488));
+                c.quadraticBrakeCoefficients.set(Matrix.diag(0.001226993297621214, -4.5186203368677633E-4));
+
+                c.maxAchievableForwardVelocity.set(57.8090361279374);
+                c.maxAchievableStrafeVelocity.set(47.19379692992167);
+                c.naturalForwardDeceleration.set(33.51877640021743);
+                c.naturalStrafeDeceleration.set(61.66581987287369);
+            }
+    );
     public static Follower create(HardwareMap h) {
+        if (ROBOT_CONFIGURATION == "test")
+        {
+            return new Follower(
+                    new PinpointLocalizer(h, test_localizerConfig),
+                    new Mecanum(h, test_drivetrainConfig),
+                    new Foresight(test_foresightConfig)
+            );
+        }
         return new Follower(
                 new PinpointLocalizer(h, localizerConfig),
                 new Mecanum(h, drivetrainConfig),
