@@ -4,6 +4,7 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -11,32 +12,53 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 @TeleOp
 public class shooterTuning extends OpMode {
 
-    public DcMotorEx shooter;
-    public double highVelocity = 760+1000;
+    public DcMotorEx shooter, counterRoller;
+    public DcMotor intake;
+    public DcMotor integration;
+    public CRServo leftCR;
+    public CRServo rightCR;
+
+    public double highVelocity = 780;
     public double lowVelocity = 0;
 
 
     double currentTargetVelocity = highVelocity;
     // Start with a non-zero F estimate so the motor has baseline drive
-    double F = 10.0;
-    double P = 1.0;
+    double F = 13.16;
+    double P = 1;
 
     double[] stepSizes = {10.0, 1.0, 0.1, 0.01, 0.001};
     int stepIdx = 1;
 
     @Override
     public void init() {
+
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
-        shooter = hardwareMap.get(DcMotorEx.class, "counterRoller");
-//        shooter.setDirection(DcMotorSimple.Direction.REVERSE);
+        shooter = hardwareMap.get(DcMotorEx.class, "Shooter");
+        intake = hardwareMap.get(DcMotor.class, "Intake");
+        integration = hardwareMap.get(DcMotor.class, "Integration");
+        leftCR = hardwareMap.get(CRServo.class, "leftCR");
+        rightCR = hardwareMap.get(CRServo.class, "rightCR");
+
+        shooter.setDirection(DcMotorSimple.Direction.REVERSE);
+        shooter.setVelocityPIDFCoefficients(250, 0, 1,  14.1);
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        shooter.setVelocityPIDFCoefficients(P, 0, 1,  F);
+        counterRoller = hardwareMap.get(DcMotorEx.class, "counterRoller");
+        counterRoller.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        counterRoller.setVelocityPIDFCoefficients(1, 0, 0, 14.78);
+
     }
 
     @Override
     public void loop() {
         boolean pidChanged = false;
+
+        counterRoller.setVelocity(1000+780);
+        intake.setPower(-1);
+        integration.setPower(-1);
+        leftCR.setPower(-1);
+        rightCR.setPower(1);
 
         if (gamepad1.right_bumper){
             currentTargetVelocity = lowVelocity;

@@ -32,7 +32,7 @@ public class Teleop extends LinearOpMode {
 
     // --- Motors & Servos ---
     private DcMotor leftFront, leftRear, rightFront, rightRear, intake, integration;
-    private DcMotorEx shooter;
+    private DcMotorEx shooter, counterRoller;
     private CRServo leftCR, rightCR;
     private Servo leftDolphin, rightDolphin;
 
@@ -48,7 +48,6 @@ public class Teleop extends LinearOpMode {
     private double headingOffsetDeg = 0.0;
 
     // --- Shooter & Dolphin Variables ---
-    private double Kp = 255.0, Ki = 0.0, Kd = 0.0, Kf = 11.62;
     private boolean is_lowered = false;
     private double tag_offset = 0;
     private final Pose2D home = new Pose2D(DistanceUnit.INCH, 11, 96, AngleUnit.DEGREES, 0);
@@ -93,17 +92,24 @@ public class Teleop extends LinearOpMode {
         telemetry.addLine("Initialized. Press PLAY to start.");
         telemetry.update();
         gamepad1.rumble(500);
-        double ta;
-        double shooter_speed=1350;
 
         waitForStart();
 
+        shooter.setVelocity(760);
+        counterRoller.setVelocity(1760);
+
+        if (shooter != null && counterRoller != null){
+            while (Math.abs(shooter.getVelocity() - 760) > 80 && Math.abs(counterRoller.getVelocity() - 1760) > 80){
+                sleep(10);
+            }
+        }
+
         // --- Main loop ---
         while (opModeIsActive()) {
-            shooter_speed = 1350;
 
+            shooter.setVelocity(760);
+            counterRoller.setVelocity(1760);
 
-            //shooter.setVelocity(shooter_speed);
             pinpoint.update();
 
             if (gamepad1.b) {
@@ -126,7 +132,7 @@ public class Teleop extends LinearOpMode {
             if (gamepad1.y) {
                 intake.setPower(-1);
             } else {
-//                intake.setPower(1);
+                intake.setPower(1);
             }
 
             if (gamepad1.dpad_up) {
@@ -195,7 +201,12 @@ public class Teleop extends LinearOpMode {
         rightDolphin = hardwareMap.get(Servo.class, "rightDolphin");
         leftDolphin.setDirection(Servo.Direction.REVERSE);
 
-        shooter.setVelocityPIDFCoefficients(Kp, Ki, Kd, Kf);
+        counterRoller.setVelocityPIDFCoefficients(1, 0, 0, 14.78);
+        counterRoller = hardwareMap.get(DcMotorEx.class, "counterRoller");
+        counterRoller.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        shooter.setDirection(DcMotorSimple.Direction.REVERSE);
+        shooter.setVelocityPIDFCoefficients(250, 0, 1,  14.1);
+
 
         leftFront.setDirection(DcMotor.Direction.REVERSE);
         leftRear.setDirection(DcMotor.Direction.REVERSE);

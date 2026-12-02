@@ -9,7 +9,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
-@TeleOp(name = "testShooter", group = "Vision")
+@TeleOp(name = "testShooter", group = "Main")
 public class testShooter extends LinearOpMode {
     private Limelight3A limelight;
 
@@ -32,7 +32,7 @@ public class testShooter extends LinearOpMode {
         rightCR = hardwareMap.get(CRServo.class, "rightCR");
         double Kp = 250.0, Ki = 0.0, Kd = 1, Kf = 14.1;
         shooter.setVelocityPIDFCoefficients(250, 0, 1, 14.1);
-        counterRoller.setVelocityPIDFCoefficients(Kp, Ki, Kd, Kf);
+        counterRoller.setVelocityPIDFCoefficients(1, 0, 0, 14.78);
 
         limelight.pipelineSwitch(1);
         limelight.start();
@@ -40,8 +40,8 @@ public class testShooter extends LinearOpMode {
         telemetry.addData("Status", "Initialized. Waiting for start...");
         telemetry.update();
 
-        double speed = 760;
-        double counterOffset = 1000;
+        double Shooterspeed = 760;
+        double CRSpeed = 1760;
         double offsetStep = 50;
         double ta = 0;
 
@@ -53,8 +53,8 @@ public class testShooter extends LinearOpMode {
         waitForStart();
 
         while (opModeIsActive()) {
-            intake.setPower(-1);
-            integration.setPower(-1);
+            intake.setPower(-0.5);
+            integration.setPower(-0.5);
             LLResult result = limelight.getLatestResult();
 
             if (result != null && result.isValid()) {
@@ -70,16 +70,16 @@ public class testShooter extends LinearOpMode {
             boolean currDpadDown = gamepad1.dpad_down;
 
             if (currLeftBumper && !prevLeftBumper) {
-                speed -= 15;
+                Shooterspeed -= 15;
             }
             if (currRightBumper && !prevRightBumper) {
-                speed += 15;
+                Shooterspeed += 15;
             }
             if (currDpadUp && !prevDpadUp) {
-                counterOffset += offsetStep;
+                CRSpeed += offsetStep;
             }
             if (currDpadDown && !prevDpadDown) {
-                counterOffset -= offsetStep;
+                CRSpeed -= offsetStep;
             }
 
             prevLeftBumper = currLeftBumper;
@@ -91,16 +91,16 @@ public class testShooter extends LinearOpMode {
                 shooter.setDirection(DcMotorSimple.Direction.REVERSE);
             }
 
-            shooter.setVelocity(speed);
-            counterRoller.setVelocity(speed + counterOffset);
+            shooter.setVelocity(Shooterspeed);
+            counterRoller.setVelocity(CRSpeed);
 
             leftCR.setPower(-1);
             rightCR.setPower(1);
 
-            telemetry.addData("Shooter Speed", speed);
-            telemetry.addData("Actual Velocity", shooter.getVelocity());
-            telemetry.addData("Counter Offset", counterOffset);
-            telemetry.addData("Counter Target Velocity", speed + counterOffset);
+            telemetry.addData("Shooter Set Speed", Shooterspeed);
+            telemetry.addData("Actual Shooter Actual Velocity", shooter.getVelocity());
+            telemetry.addData("Counter Roller Set Speed", CRSpeed);
+            telemetry.addData("Counter Roller Actual Velocity", counterRoller.getVelocity());
             telemetry.update();
         }
 
