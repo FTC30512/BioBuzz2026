@@ -37,12 +37,10 @@ public class Blue1 extends LinearOpMode {
     private LLResult llResult;
     // Motors & Servos
     private DcMotor intake, integration;
-    private DcMotorEx shooter;
+    private DcMotorEx shooter, counterRoller;
     private CRServo leftCR, rightCR;
     private Servo leftDolphin, rightDolphin;
     // Important Constants
-    private static final double SHOOTER_VELOCITY = 1350;
-    private final double Kp = 255.0, Ki = 0.0, Kd = 0.0, Kf = 11.62;
     private static final long SHOOT_TIME_MS = 2000;
     private static final long COLLECT_FLOWER_TIME_MS = 3000;
     private static final long LOWER_DOLPHIN_TIME_MS = 1000;
@@ -190,9 +188,14 @@ public class Blue1 extends LinearOpMode {
         leftDolphin.setDirection(Servo.Direction.REVERSE);
         intake = hardwareMap.get(DcMotor.class, "Intake");
         shooter = hardwareMap.get(DcMotorEx.class, "Shooter");
-        shooter.setVelocityPIDFCoefficients(Kp, Ki, Kd, Kf);
-        shooter.setDirection(DcMotorSimple.Direction.REVERSE);
         integration = hardwareMap.get(DcMotor.class, "Integration");
+        counterRoller = hardwareMap.get(DcMotorEx.class, "counterRoller");
+
+        counterRoller.setVelocityPIDFCoefficients(1, 0, 0, 14.78);
+        counterRoller.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        shooter.setVelocityPIDFCoefficients(250, 0, 1, 14.1);
+        shooter.setDirection(DcMotorSimple.Direction.REVERSE);
 
         telemetry.addLine("Ready");
         telemetry.update();
@@ -216,7 +219,8 @@ public class Blue1 extends LinearOpMode {
             currentPose = follower.pose();
             //telemetry.addLine("Runtime: " + getRuntime());
             intake.setPower(-1);
-            shooter.setVelocity(SHOOTER_VELOCITY);
+            shooter.setVelocity(760);
+            counterRoller.setVelocity(1760);
             telemetry.addData("loaded = ", loaded);
             telemetry.addData("Done Execute = ", done_execute);
             telemetry.addData("Hive up = ", (hive1_up)?"1":((hive2_up)?"2":"Do not Know"));
