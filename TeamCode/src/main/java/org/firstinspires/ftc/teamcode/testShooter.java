@@ -32,7 +32,7 @@ public class testShooter extends LinearOpMode {
         rightCR = hardwareMap.get(CRServo.class, "rightCR");
         double Kp = 250.0, Ki = 0.0, Kd = 1, Kf = 14.1;
         shooter.setVelocityPIDFCoefficients(250, 0, 1, 14.1);
-        counterRoller.setVelocityPIDFCoefficients(1, 0, 0, 14.78);
+        counterRoller.setVelocityPIDFCoefficients(3, 0, 0, 13.16);
 
         limelight.pipelineSwitch(1);
         limelight.start();
@@ -40,9 +40,9 @@ public class testShooter extends LinearOpMode {
         telemetry.addData("Status", "Initialized. Waiting for start...");
         telemetry.update();
 
-        double Shooterspeed = 760;
-        double CRSpeed = 1760;
-        double offsetStep = 50;
+        double Shooterspeed = 1015;
+        double CRSpeed = 1210;
+        double offsetStep = 25;
         double ta = 0;
 
         boolean prevLeftBumper = false;
@@ -53,8 +53,13 @@ public class testShooter extends LinearOpMode {
         waitForStart();
 
         while (opModeIsActive()) {
-            intake.setPower(-0.5);
-            integration.setPower(-0.5);
+            intake.setPower(-1);
+            if (gamepad1.a){
+                integration.setPower(-0.8);
+            }
+            else {
+                integration.setPower(0);
+            }
             LLResult result = limelight.getLatestResult();
 
             if (result != null && result.isValid()) {

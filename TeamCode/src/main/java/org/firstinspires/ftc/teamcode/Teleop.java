@@ -75,12 +75,14 @@ public class Teleop extends LinearOpMode {
     private static final double TURN_KP = 0.028;        // Snap speed toward target
     private static final double TURN_KD = 0.0025;       // Damping to prevent overshoot/oscillation
     private static final double MIN_TURN_POWER = 0.1;  // Minimum power to overcome static friction
-    private static final double MAX_TURN_POWER = 0.65;  // Maximum turn speed
+    private static final double MAX_TURN_POWER = 1;  // Maximum turn speed
     private static final double AIM_TOLERANCE_DEG = 2;
 
     @SuppressLint("DefaultLocale")
     @Override
     public void runOpMode() {
+
+
         // --- Initialize hardware ---
         initHardware();
         liftDolphin();
@@ -95,20 +97,18 @@ public class Teleop extends LinearOpMode {
 
         waitForStart();
 
-        shooter.setVelocity(760);
-        counterRoller.setVelocity(1760);
-
         if (shooter != null && counterRoller != null){
-            while (Math.abs(shooter.getVelocity() - 760) > 80 && Math.abs(counterRoller.getVelocity() - 1760) > 80){
+
+            shooter.setVelocity(1015);
+            counterRoller.setVelocity(1210);
+
+            while (Math.abs(shooter.getVelocity() - 1015) > 80 && Math.abs(counterRoller.getVelocity() - 1210) > 80){
                 sleep(10);
             }
         }
 
         // --- Main loop ---
         while (opModeIsActive()) {
-
-            shooter.setVelocity(760);
-            counterRoller.setVelocity(1760);
 
             pinpoint.update();
 
@@ -310,7 +310,7 @@ public class Teleop extends LinearOpMode {
                 setDrivePower(0, 0, 0, 0);
                 leftCR.setPower(-1);
                 rightCR.setPower(1);
-//                integration.setPower(1);
+                integration.setPower(-1);
                 break;
         }
     }

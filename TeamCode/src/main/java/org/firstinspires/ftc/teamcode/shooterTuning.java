@@ -18,7 +18,7 @@ public class shooterTuning extends OpMode {
     public CRServo leftCR;
     public CRServo rightCR;
 
-    public double highVelocity = 780;
+    public double highVelocity = 1210;
     public double lowVelocity = 0;
 
 
@@ -54,11 +54,10 @@ public class shooterTuning extends OpMode {
     public void loop() {
         boolean pidChanged = false;
 
-        counterRoller.setVelocity(1000+780);
-        intake.setPower(-1);
-        integration.setPower(-1);
-        leftCR.setPower(-1);
-        rightCR.setPower(1);
+//        intake.setPower(-1);
+//        integration.setPower(-1);
+//        leftCR.setPower(-1);
+//        rightCR.setPower(1);
 
         if (gamepad1.right_bumper){
             currentTargetVelocity = lowVelocity;
@@ -89,12 +88,12 @@ public class shooterTuning extends OpMode {
         }
 
         if (pidChanged) {
-            shooter.setVelocityPIDFCoefficients(P, 0, 0, F);
+            counterRoller.setVelocityPIDFCoefficients(P, 0, 0, F);
         }
 
-        shooter.setVelocity(currentTargetVelocity);
+        counterRoller.setVelocity(currentTargetVelocity);
 
-        double currVelocity = shooter.getVelocity();
+        double currVelocity = counterRoller.getVelocity();
         double error = currentTargetVelocity - currVelocity;
 
         telemetry.addData("Target Velocity", currentTargetVelocity);
