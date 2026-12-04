@@ -5,7 +5,7 @@
 // gamepad1.right_trigger = shoot
 // gamepad1.left_bumper = lower/lift dolphin flap (toggle)
 
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.TeleOp;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.LLResult;
