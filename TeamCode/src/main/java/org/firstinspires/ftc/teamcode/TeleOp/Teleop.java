@@ -202,7 +202,7 @@ public class Teleop extends LinearOpMode {
         rightDolphin = hardwareMap.get(Servo.class, "rightDolphin");
         leftDolphin.setDirection(Servo.Direction.REVERSE);
 
-        counterRoller.setVelocityPIDFCoefficients(1, 0, 0, 14.78);
+        counterRoller.setVelocityPIDFCoefficients(3, 0, 0, 14.78);
         counterRoller.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         shooter.setDirection(DcMotorSimple.Direction.REVERSE);
         shooter.setVelocityPIDFCoefficients(250, 0, 1,  14.1);
