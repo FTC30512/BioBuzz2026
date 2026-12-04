@@ -5,7 +5,7 @@
 // gamepad1.right_trigger = auto-aim then shoot
 // gamepad1.left_bumper = lower/lift dolphin flap (toggle)
 
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.TeleOp;
 
 import android.annotation.SuppressLint;
 
