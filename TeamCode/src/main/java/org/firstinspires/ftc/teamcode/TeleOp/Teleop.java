@@ -200,7 +200,6 @@ public class Teleop extends LinearOpMode {
 
         leftDolphin = hardwareMap.get(Servo.class, "leftDolphin");
         rightDolphin = hardwareMap.get(Servo.class, "rightDolphin");
-        leftDolphin.setDirection(Servo.Direction.REVERSE);
 
         counterRoller.setVelocityPIDFCoefficients(3, 0, 0, 14.78);
         counterRoller.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -251,14 +250,14 @@ public class Teleop extends LinearOpMode {
     }
 
     public void lowerDolphin() {
-        leftDolphin.setPosition(0.535);
-        rightDolphin.setPosition(0.55);
+        rightDolphin.setPosition(1);
+        leftDolphin.setPosition(0);
         is_lowered = true;
     }
 
     public void liftDolphin() {
-        leftDolphin.setPosition(0.1);
-        rightDolphin.setPosition(0.1);
+        rightDolphin.setPosition(0.65);
+        leftDolphin.setPosition(0.45);
         is_lowered = false;
     }
 

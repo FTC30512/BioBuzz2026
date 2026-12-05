@@ -86,13 +86,13 @@ public class Blue1 extends LinearOpMode {
 
     public void lowerDolphin(){
         if(test == false) {
-            leftDolphin.setPosition(0.535);
-            rightDolphin.setPosition(0.55);
+            rightDolphin.setPosition(0.95);
+            leftDolphin.setPosition(0.05);
         }
     }
     public void liftDolphin(){
-        leftDolphin.setPosition(0.1);
-        rightDolphin.setPosition(0.1);
+        rightDolphin.setPosition(0.65);
+        leftDolphin.setPosition(0.45);
     }
     // --- Shooting method ---
     public void shoot() {
@@ -193,7 +193,6 @@ public class Blue1 extends LinearOpMode {
         rightCR = hardwareMap.get(CRServo.class, "rightCR");
         leftDolphin = hardwareMap.get(Servo.class, "leftDolphin");
         rightDolphin = hardwareMap.get(Servo.class, "rightDolphin");
-        leftDolphin.setDirection(Servo.Direction.REVERSE);
         intake = hardwareMap.get(DcMotor.class, "Intake");
         shooter = hardwareMap.get(DcMotorEx.class, "Shooter");
         counterRoller = hardwareMap.get(DcMotorEx.class, "counterRoller");
