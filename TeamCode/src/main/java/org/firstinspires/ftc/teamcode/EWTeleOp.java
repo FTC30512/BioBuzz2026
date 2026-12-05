@@ -55,7 +55,7 @@ public class EWTeleOp extends LinearOpMode {
         liftDolphin();
 
         // --- Initialize helpers ---
-        movement = new Movement(leftFront, leftRear, rightFront, rightRear, intake, gamepad1, pinpoint, telemetry);
+        movement = new Movement(leftFront, leftRear, rightFront, rightRear, gamepad1, telemetry);
 
         telemetry.addLine("Initialized. Press PLAY to start.");
         telemetry.update();
