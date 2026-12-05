@@ -71,14 +71,13 @@ public class Blue2 extends LinearOpMode {
         integration.setPower(0);
     }
 
-    public void lowerDolphin() {
-        leftDolphin.setPosition(0.535);
-        rightDolphin.setPosition(0.55);
+    public void lowerDolphin(){
+        rightDolphin.setPosition(0.95);
+        leftDolphin.setPosition(0.05);
     }
-
-    public void liftDolphin() {
-        leftDolphin.setPosition(0.1);
-        rightDolphin.setPosition(0.1);
+    public void liftDolphin(){
+        rightDolphin.setPosition(0.65);
+        leftDolphin.setPosition(0.45);
     }
 
     // --- Shooting method ---
@@ -139,21 +138,23 @@ public class Blue2 extends LinearOpMode {
     // Autonomous Routines
     public Command Start() {
         return sequential(
+                instant(this::liftDolphin),
                 //prepare to shoot
                 follow(follower, start_shoot2()),
                 //wait for hive to tip
-                instant(this::waitForTip),
+                waitMs(10000),
+                //instant(this::waitForTip),
                 //shoot
-//                instant(this::shoot),
+                instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
-//                instant(this::dontShoot),
+                instant(this::dontShoot),
                 //collect blueFlower1
                 follow(follower, shoot2_blueFlower1Start()),
-//                instant(this::lowerDolphin),
+                instant(this::lowerDolphin),
                 follow(follower, blueFlower1Start_blueFlower1End()),
                 waitMs(LOWER_DOLPHIN_TIME_MS),
                 follow(follower, blueFlower1End_blueFlower1Start()),
-//                instant(this::liftDolphin),
+                instant(this::liftDolphin),
                 //return to shoot position
                 follow(follower, blueFlower1Start_shoot2()),
                 instant(this::doneExecute)

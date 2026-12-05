@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.pedro.Autonomous.Red1;
 
+import static com.pedropathing.api.Paths.curve;
+import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
@@ -35,11 +37,12 @@ public class Red1 extends LinearOpMode {
     private LLResult llResult;
     // Motors & Servos
     private DcMotor intake, integration;
-    private DcMotorEx shooter;
+    private DcMotorEx shooter, counterRoller;
     private CRServo leftCR, rightCR;
     private Servo leftDolphin, rightDolphin;
     // Important Constants
-    private static final double SHOOTER_VELOCITY = 1350;
+    private static final double SHOOTER_VELOCITY = 990;
+    private static final double COUNTER_VELOCITY = 1160;
     private final double Kp = 255.0, Ki = 0.0, Kd = 0.0, Kf = 11.62;
     private static final long SHOOT_TIME_MS = 2000;
     private static final long COLLECT_FLOWER_TIME_MS = 3000;
@@ -54,12 +57,12 @@ public class Red1 extends LinearOpMode {
     //Poses
     private final PoseFactory poseFactory = PoseFactory.degrees();
     private final Pose start = poseFactory.of(83, 132.5, 270);
-    private final Pose shoot1 = poseFactory.of(114, 123, 235);
+    private final Pose shoot1 = poseFactory.of(116, 125, 230);
     private final Pose blueGardenStart = poseFactory.of(119, 130, 0);
-    private final Pose blueGardenEnd = poseFactory.of(130, 130, 0);
+    private final Pose blueGardenEnd = poseFactory.of(129, 130, 0);
     private final Pose blueGardenEnd_shoot1CP = poseFactory.of(127.5,122.5, 0);
     //Shoot Other Side
-    private final Pose shoot2 = poseFactory.of(114, 18, 125);
+    private final Pose shoot2 = poseFactory.of(116, 16, 130);
     private final Pose blueFlower1Start = poseFactory.of(94.5, 22.5, 270);
     private final Pose blueFlower1End = poseFactory.of(94.5, 15.5, 270);
     private final Pose home = poseFactory.of(131, 46, 180);
@@ -76,20 +79,18 @@ public class Red1 extends LinearOpMode {
     }
 
     public void lowerDolphin(){
-        if(test == false) {
-            leftDolphin.setPosition(0.535);
-            rightDolphin.setPosition(0.55);
-        }
+        rightDolphin.setPosition(0.95);
+        leftDolphin.setPosition(0.05);
     }
     public void liftDolphin(){
-        leftDolphin.setPosition(0.1);
-        rightDolphin.setPosition(0.1);
+        rightDolphin.setPosition(0.65);
+        leftDolphin.setPosition(0.45);
     }
     // --- Shooting method ---
     public void shoot() {
         leftCR.setPower(-1);
         rightCR.setPower(1);
-        integration.setPower(-1);
+        integration.setPower(-0.7);
     }
     public void doneExecute() {
         done_execute = true;
@@ -187,12 +188,15 @@ public class Red1 extends LinearOpMode {
         rightCR = hardwareMap.get(CRServo.class, "rightCR");
         leftDolphin = hardwareMap.get(Servo.class, "leftDolphin");
         rightDolphin = hardwareMap.get(Servo.class, "rightDolphin");
-        leftDolphin.setDirection(Servo.Direction.REVERSE);
         intake = hardwareMap.get(DcMotor.class, "Intake");
         shooter = hardwareMap.get(DcMotorEx.class, "Shooter");
-        shooter.setVelocityPIDFCoefficients(Kp, Ki, Kd, Kf);
-        shooter.setDirection(DcMotorSimple.Direction.REVERSE);
+        counterRoller = hardwareMap.get(DcMotorEx.class, "counterRoller");
         integration = hardwareMap.get(DcMotor.class, "Integration");
+        counterRoller.setVelocityPIDFCoefficients(3, 0, 0, 14.78);
+        counterRoller.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        shooter.setDirection(DcMotorSimple.Direction.REVERSE);
+        shooter.setVelocityPIDFCoefficients(250, 0, 1,  14.1);
+        shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         telemetry.addLine("Ready");
         telemetry.update();
@@ -210,13 +214,22 @@ public class Red1 extends LinearOpMode {
         matchTimer.reset();
         resetRuntime();
         schedule(Start());
+        
+        if (shooter != null && counterRoller != null){
+
+            shooter.setVelocity(SHOOTER_VELOCITY);
+            counterRoller.setVelocity(COUNTER_VELOCITY);
+
+            while (Math.abs(shooter.getVelocity() - SHOOTER_VELOCITY) > 80 && Math.abs(counterRoller.getVelocity() - COUNTER_VELOCITY) > 80){
+                sleep(10);
+            }
+        }
 
         while (opModeIsActive()) {
             llResult = limelight.getLatestResult();
             currentPose = follower.pose();
             //telemetry.addLine("Runtime: " + getRuntime());
             intake.setPower(-1);
-            shooter.setVelocity(SHOOTER_VELOCITY);
             telemetry.addData("loaded = ", loaded);
             telemetry.addData("Done Execute = ", done_execute);
             telemetry.addData("Hive up = ", (hive1_up)?"1":((hive2_up)?"2":"Do not Know"));
