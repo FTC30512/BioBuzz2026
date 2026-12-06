@@ -85,10 +85,8 @@ public class Blue1 extends LinearOpMode {
     }
 
     public void lowerDolphin(){
-        if(test == false) {
             rightDolphin.setPosition(0.95);
             leftDolphin.setPosition(0.05);
-        }
     }
     public void liftDolphin(){
         rightDolphin.setPosition(0.65);

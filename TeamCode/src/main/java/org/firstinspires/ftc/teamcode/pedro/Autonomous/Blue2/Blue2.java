@@ -34,11 +34,14 @@ public class Blue2 extends LinearOpMode {
     private LLResult llResult;
     // Motors & Servos
     private DcMotor intake, integration;
-    private DcMotorEx shooter;
+    private DcMotorEx shooter, counterRoller;
     private CRServo leftCR, rightCR;
     private Servo leftDolphin, rightDolphin;
-    // Important Constants
-    private static final double SHOOTER_VELOCITY = 1350;
+//     Important Constants
+    private static final double SHOOTER_VELOCITY = 990;
+    private static final double COUNTER_VELOCITY = 1160;
+
+
     private final double Kp = 255.0, Ki = 0.0, Kd = 0.0, Kf = 11.62;
     private static final long SHOOT_TIME_MS = 2000;
     private static final long COLLECT_FLOWER_TIME_MS = 3000;
@@ -53,15 +56,11 @@ public class Blue2 extends LinearOpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     private final Pose start = poseFactory.of(84, 9, 90);
-    private final Pose shoot1 = poseFactory.of(84, 123, 270);
     private final Pose shoot2 = poseFactory.of(84, 18, 90);
     private final Pose start_shoot2CP = poseFactory.of(78.889, 24.6596, 0);
     private final Pose blueFlower1Start = poseFactory.of(94.5, 22.5, 270);
     private final Pose blueFlower1End = poseFactory.of(94.5, 15.5, 270);
-    private final Pose home = poseFactory.of(131, 46, 180);
-    private final Pose midwaygoinghome = poseFactory.of(84, 54, 270);
-    private final Pose midwaypoint_homeCP = poseFactory.of(80, 16, 0);
-    private final Pose shoot2_homeCP = poseFactory.of(114, 44, 0);
+    private final Pose home = poseFactory.of(131, 23, 180);
 
     private void doneAuto(){ done_auto = true;}
     // Commands
@@ -87,7 +86,6 @@ public class Blue2 extends LinearOpMode {
         integration.setPower(1);
     }
     public void waitForTip() {
-        hiveTipped = false;
         while (!hiveTipped) {
             telemetry.addData("Runtime: ", getRuntime());
             telemetry.addData("Match Timer in Seconds: ", matchTimer.seconds());
@@ -104,36 +102,13 @@ public class Blue2 extends LinearOpMode {
             }
             if ((!forceParked && getRuntime() >= 25.0) || done_auto) {
                 Scheduler.reset();
-                Scheduler.schedule(Shoot1ToHome());
+                Scheduler.schedule(goHome());
                 telemetry.addLine("ABORTING");
                 telemetry.update();
                 forceParked = true;
-                done_execute = false;
                 break;
             }
         }
-    }
-    public Command ShootAtPosition(){
-        //Just Shoot
-        return sequential(
-                instant(this::shoot),
-                waitMs(SHOOT_TIME_MS),
-                instant(this::dontShoot),
-                instant(this::doneAuto)
-        );
-    }
-    public Command ShootOtherSide() {
-        return sequential(
-                // shoot on other side to tip hive
-                follow(follower, goToShoot1()),
-                instant(this::shoot),
-                waitMs(SHOOT_TIME_MS),
-                instant(this::dontShoot),
-                instant(this::doneAuto)
-        );
-    }
-    public void doneExecute() {
-        done_execute = true;
     }
     // Autonomous Routines
     public Command Start() {
@@ -142,8 +117,7 @@ public class Blue2 extends LinearOpMode {
                 //prepare to shoot
                 follow(follower, start_shoot2()),
                 //wait for hive to tip
-                waitMs(10000),
-                //instant(this::waitForTip),
+                instant(this::waitForTip),
                 //shoot
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
@@ -157,24 +131,17 @@ public class Blue2 extends LinearOpMode {
                 instant(this::liftDolphin),
                 //return to shoot position
                 follow(follower, blueFlower1Start_shoot2()),
-                instant(this::doneExecute)
-        );
-    }
-    public Command ShootAndGoHome(){
-        return sequential(
                 //shoot
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
                 instant(this::dontShoot),
-                follow(follower, shoot2_home())
+                follow(follower, goToHome())
         );
     }
-    public Command Shoot1ToHome(){
+    public Command goHome(){
         return sequential(
                 //shoot
-                follow(follower, shoot1_midway()),
-                //return to shoot position
-                follow(follower, midway_home())
+                follow(follower, goToHome())
         );
     }
 
@@ -189,6 +156,7 @@ public class Blue2 extends LinearOpMode {
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
         follower.update();
+        currentPose = follower.pose();
 
         leftCR = hardwareMap.get(CRServo.class, "leftCR");
         rightCR = hardwareMap.get(CRServo.class, "rightCR");
@@ -197,9 +165,14 @@ public class Blue2 extends LinearOpMode {
         leftDolphin.setDirection(Servo.Direction.REVERSE);
         intake = hardwareMap.get(DcMotor.class, "Intake");
         shooter = hardwareMap.get(DcMotorEx.class, "Shooter");
-        shooter.setVelocityPIDFCoefficients(Kp, Ki, Kd, Kf);
-        shooter.setDirection(DcMotorSimple.Direction.REVERSE);
+        counterRoller = hardwareMap.get(DcMotorEx.class, "counterRoller");
         integration = hardwareMap.get(DcMotor.class, "Integration");
+
+        counterRoller.setVelocityPIDFCoefficients(3, 0, 0, 14.78);
+        counterRoller.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        shooter.setDirection(DcMotorSimple.Direction.REVERSE);
+        shooter.setVelocityPIDFCoefficients(250, 0, 1,  14.1);
+        shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         telemetry.addLine("Ready");
         telemetry.update();
@@ -209,52 +182,32 @@ public class Blue2 extends LinearOpMode {
         matchTimer.reset();
         schedule(Start());
 
+        if (shooter != null && counterRoller != null){
+
+            shooter.setVelocity(SHOOTER_VELOCITY);
+            counterRoller.setVelocity(COUNTER_VELOCITY);
+
+            while (Math.abs(shooter.getVelocity() - SHOOTER_VELOCITY) > 80 && Math.abs(counterRoller.getVelocity() - COUNTER_VELOCITY) > 80){
+                sleep(10);
+            }
+        }
+
         while (opModeIsActive()) {
             telemetry.addData("Runtime: ", getRuntime());
-            telemetry.addData("Match Timer: ", matchTimer.seconds());
             llResult = limelight.getLatestResult();
             currentPose = follower.pose();
-//            telemetry.addLine("Runtime: " + getRuntime());
-            intake.setPower(-1);
-            shooter.setVelocity(SHOOTER_VELOCITY);
 
             follower.update();
             Scheduler.execute();
-            telemetry.addLine("Still executing the Start");
 
             if ((!forceParked && getRuntime() >= 25.0) || done_auto) {
                 Scheduler.reset();
-                Scheduler.schedule(Shoot1ToHome());
-                telemetry.addLine("ABORTING");
+                telemetry.addLine("Start ABORTING");
+                Scheduler.schedule(goHome());
+                telemetry.addLine("Done ABORTING");
                 telemetry.update();
                 forceParked = true;
-                done_execute = false;
             }
-
-            if (done_execute) {
-                telemetry.update();
-                done_execute = false;
-                telemetry.addLine("Loaded");
-                if (llResult != null && llResult.isValid()) {
-                    if (!llResult.getFiducialResults().isEmpty()) {
-                        telemetry.addLine("No Second Hive Tip Yet");
-                        Scheduler.schedule(ShootAtPosition());
-                    }
-                } else {
-                    telemetry.addLine("Hive Tip Identified");
-                    telemetry.addLine("Going to Other Side for Shooting");
-                    Scheduler.schedule(ShootOtherSide());
-                }
-            }
-//
-//            telemetry.addData("x", follower.pose().x());
-//            telemetry.addData("y", follower.pose().y());
-//            telemetry.addData("heading", follower.pose().heading());
-//
-//            if (follower.currentPath() != null) {
-//                telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
-//                telemetry.addData("Path number", follower.pathIndex());
-//            }
             telemetry.update();
         }
     }
@@ -275,16 +228,8 @@ public class Blue2 extends LinearOpMode {
     public Path blueFlower1Start_shoot2() {
         return Paths.line(blueFlower1Start, shoot2).linear(blueFlower1Start, shoot2);
     }
-    public Path shoot2_home() {
-        return Paths.curve(shoot2, shoot2_homeCP, home).linear(shoot2, home);
-    }
-    public Path shoot1_midway(){
-        return Paths.line(shoot1, midwaygoinghome).linear(shoot1, midwaygoinghome);
-    }
-    public Path midway_home(){
-        return Paths.curve(midwaygoinghome, midwaypoint_homeCP, home).linear(midwaygoinghome, home);
-    }
-    public Path goToShoot1(){
-        return Paths.line(currentPose, shoot1).linear(currentPose, shoot1);
+
+    public Path goToHome(){
+        return Paths.line(currentPose, home).linear(currentPose, home);
     }
 }
