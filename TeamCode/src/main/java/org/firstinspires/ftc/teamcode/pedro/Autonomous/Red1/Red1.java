@@ -41,8 +41,14 @@ public class Red1 extends LinearOpMode {
     private CRServo leftCR, rightCR;
     private Servo leftDolphin, rightDolphin;
     // Important Constants
+
+
+
     private static final double SHOOTER_VELOCITY = 990;
     private static final double COUNTER_VELOCITY = 1160;
+
+
+
     private final double Kp = 255.0, Ki = 0.0, Kd = 0.0, Kf = 11.62;
     private static final long SHOOT_TIME_MS = 2000;
     private static final long COLLECT_FLOWER_TIME_MS = 3000;
@@ -59,7 +65,7 @@ public class Red1 extends LinearOpMode {
     private final Pose start = poseFactory.of(83, 132.5, 270);
     private final Pose shoot1 = poseFactory.of(116, 125, 230);
     private final Pose blueGardenStart = poseFactory.of(119, 130, 0);
-    private final Pose blueGardenEnd = poseFactory.of(129, 130, 0);
+    private final Pose blueGardenEnd = poseFactory.of(130, 130, 0);
     private final Pose blueGardenEnd_shoot1CP = poseFactory.of(127.5,122.5, 0);
     //Shoot Other Side
     private final Pose shoot2 = poseFactory.of(116, 16, 130);
@@ -92,9 +98,7 @@ public class Red1 extends LinearOpMode {
         rightCR.setPower(1);
         integration.setPower(-0.7);
     }
-    public void doneExecute() {
-        done_execute = true;
-    }
+    public void doneExecute() {done_execute = true;}
     public void doneShooting(){loaded = false;}
     public void doneCollecting(){loaded = true;}
     // Autonomous Routines
@@ -130,7 +134,7 @@ public class Red1 extends LinearOpMode {
     }
     public Command ShootPosition2() {
         return sequential(
-                // go to other side and shoot
+                // go to away side and shoot
                 follow(follower, goToShoot2()),
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
@@ -141,7 +145,7 @@ public class Red1 extends LinearOpMode {
     }
     public Command ShootPosition1() {
         return sequential(
-                // shoot on same side to tip hive
+                // shoot on home side to tip hive
                 follow(follower, goToShoot1()),
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
@@ -152,7 +156,7 @@ public class Red1 extends LinearOpMode {
     }
     public Command collectFlower2(){
         return sequential(
-                // shoot on same side to tip hive
+                // collect flower
                 follow(follower, goToBlueFlower2Start()),
                 instant(this::lowerDolphin),
                 waitMs(LOWER_DOLPHIN_TIME_MS),
@@ -160,12 +164,11 @@ public class Red1 extends LinearOpMode {
                 waitMs(COLLECT_FLOWER_TIME_MS),
                 follow(follower, blueFlower2End_blueFlower2Start()),
                 instant(this::liftDolphin),
-                // shoot on other side
+                // shoot on home side
                 follow(follower, goToShoot1()),
                 instant(this::doneCollecting),
                 waitMs(1000),
                 instant(this::doneExecute)
-
         );
     }
 
@@ -192,6 +195,8 @@ public class Red1 extends LinearOpMode {
         shooter = hardwareMap.get(DcMotorEx.class, "Shooter");
         counterRoller = hardwareMap.get(DcMotorEx.class, "counterRoller");
         integration = hardwareMap.get(DcMotor.class, "Integration");
+
+
         counterRoller.setVelocityPIDFCoefficients(3, 0, 0, 14.78);
         counterRoller.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         shooter.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -201,11 +206,10 @@ public class Red1 extends LinearOpMode {
         telemetry.addLine("Ready");
         telemetry.update();
 
-
         while (opModeInInit()){
             if (gamepad1.a){
                 intake.setPower(-1);
-            }else {
+            } else {
                 intake.setPower(0);
             }
         }
@@ -214,7 +218,7 @@ public class Red1 extends LinearOpMode {
         matchTimer.reset();
         resetRuntime();
         schedule(Start());
-        
+
         if (shooter != null && counterRoller != null){
 
             shooter.setVelocity(SHOOTER_VELOCITY);
@@ -248,9 +252,9 @@ public class Red1 extends LinearOpMode {
                     telemetry.addLine("Loaded");
                     if (llResult != null && llResult.isValid() && !llResult.getFiducialResults().isEmpty()) {
                         int IdNum = llResult.getFiducialResults().get(0).getFiducialId();
-                        if (IdNum == 34 || IdNum == 35 || IdNum == 36 || IdNum == 37)
+                        if (IdNum == 42 || IdNum == 43 || IdNum == 44 || IdNum == 45)
                             hive1_up = true;
-                        else if (IdNum == 30 || IdNum == 31 || IdNum == 32 || IdNum == 33)
+                        else if (IdNum == 38 || IdNum == 39 || IdNum == 40 || IdNum == 41)
                             hive2_up = true;
                         telemetry.addData("No Hive Tip, Id = ", IdNum);
                         Scheduler.schedule(ShootAtPosition());
