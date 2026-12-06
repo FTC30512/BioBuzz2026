@@ -177,6 +177,13 @@ public class Blue2 extends LinearOpMode {
         telemetry.addLine("Ready");
         telemetry.update();
 
+        while (opModeInInit()){
+            if (gamepad1.a){
+                intake.setPower(-1);
+            } else {
+                intake.setPower(0);
+            }
+        }
         waitForStart();
         resetRuntime();
         matchTimer.reset();
