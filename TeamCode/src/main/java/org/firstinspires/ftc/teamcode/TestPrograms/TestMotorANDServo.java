@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
 
 
 @TeleOp
@@ -20,25 +21,38 @@ public class TestMotorANDServo extends LinearOpMode {
         DcMotor integration = hardwareMap.get(DcMotor.class, "Integration");
         CRServo leftCR = hardwareMap.get(CRServo.class, "leftCR");
         CRServo rightCR = hardwareMap.get(CRServo.class, "rightCR");
+        Servo leftDolphin  = hardwareMap.get(Servo.class, "leftDolphin");
+        Servo rightDolphin = hardwareMap.get(Servo.class, "rightDolphin");
         shooter.setVelocityPIDFCoefficients(Kp, Ki, Kd, Kf);
 
         shooter.setDirection(DcMotorSimple.Direction.REVERSE);
 
         waitForStart();
 
+        leftDolphin.setPosition(0.3);
+        rightDolphin.setPosition(0.65);
+        telemetry.addLine("Set Dolphin to UP");
+        boolean dolphinUp = true;
+
         while (opModeIsActive()) {
-            shooter.setVelocity(1400);
-            intake.setPower(-1);
+            telemetry.addData("Dolphin flap is ", ((dolphinUp)? "UP":"DOWN"));
+            telemetry.addData("leftDolphin: ", leftDolphin.getPosition());
+            telemetry.addData("rightDolphin: ", rightDolphin.getPosition());
 
-            if (gamepad1.right_trigger>0.5) {
-                leftCR.setPower(-1);
-                rightCR.setPower(1);
-                integration.setPower(1);
-
-            } else{
-                leftCR.setPower(0);
-                rightCR.setPower(0);
-                integration.setPower(0);
+            if (gamepad1.right_trigger > 0.5) {
+                if (dolphinUp) {
+                    // lower dolphin
+                    leftDolphin.setPosition(0.8);
+                    rightDolphin.setPosition(0.2);
+                    dolphinUp = false;
+                    telemetry.addLine("Lowering Dolphin");
+                } else {
+                    // lift dolphin
+                    leftDolphin.setPosition(0.3);
+                    rightDolphin.setPosition(0.65);
+                    dolphinUp = true;
+                    telemetry.addLine("Lifting Dolphin");
+                }
             }
         }
     }
