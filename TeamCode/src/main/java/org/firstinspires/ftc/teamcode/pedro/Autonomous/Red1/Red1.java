@@ -84,13 +84,14 @@ public class Red1 extends LinearOpMode {
         integration.setPower(0);
     }
 
-    public void lowerDolphin(){
-        rightDolphin.setPosition(0.95);
-        leftDolphin.setPosition(0.05);
+    public void lowerDolphin() {
+        leftDolphin.setPosition(0.8);
+        rightDolphin.setPosition(0.2);
     }
-    public void liftDolphin(){
+
+    public void liftDolphin() {
+        leftDolphin.setPosition(0.3);
         rightDolphin.setPosition(0.65);
-        leftDolphin.setPosition(0.45);
     }
     // --- Shooting method ---
     public void shoot() {
@@ -252,9 +253,9 @@ public class Red1 extends LinearOpMode {
                     telemetry.addLine("Loaded");
                     if (llResult != null && llResult.isValid() && !llResult.getFiducialResults().isEmpty()) {
                         int IdNum = llResult.getFiducialResults().get(0).getFiducialId();
-                        if (IdNum == 42 || IdNum == 43 || IdNum == 44 || IdNum == 45)
+                        if (IdNum == 34 || IdNum == 35 || IdNum == 36 || IdNum == 37)
                             hive1_up = true;
-                        else if (IdNum == 38 || IdNum == 39 || IdNum == 40 || IdNum == 41)
+                        else if (IdNum == 30 || IdNum == 31 || IdNum == 32 || IdNum == 33)
                             hive2_up = true;
                         telemetry.addData("No Hive Tip, Id = ", IdNum);
                         Scheduler.schedule(ShootAtPosition());

@@ -69,14 +69,14 @@ public class Blue2 extends LinearOpMode {
         rightCR.setPower(0);
         integration.setPower(0);
     }
-
-    public void lowerDolphin(){
-        rightDolphin.setPosition(0.95);
-        leftDolphin.setPosition(0.05);
+    public void lowerDolphin() {
+        leftDolphin.setPosition(0.8);
+        rightDolphin.setPosition(0.2);
     }
-    public void liftDolphin(){
+
+    public void liftDolphin() {
+        leftDolphin.setPosition(0.3);
         rightDolphin.setPosition(0.65);
-        leftDolphin.setPosition(0.45);
     }
 
     // --- Shooting method ---
