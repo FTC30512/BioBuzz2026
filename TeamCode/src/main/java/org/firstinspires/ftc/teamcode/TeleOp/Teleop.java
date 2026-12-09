@@ -56,7 +56,7 @@ public class Teleop extends LinearOpMode {
 
     private final Pose2D hive2 = new Pose2D(DistanceUnit.INCH, 58, 84, AngleUnit.DEGREES, 0);
 
-    private boolean lastLeftBumper = false;
+    private boolean lastLeftTrigger = false;
 
     // --- Auto-Aim & Shoot State Machine ---
     private enum ShootState {
@@ -120,8 +120,8 @@ public class Teleop extends LinearOpMode {
                 pinpoint.setPosition(
                         new Pose2D(
                                 DistanceUnit.INCH,
-                                9.0,
-                                8.5,
+                                6.25,
+                                133.63,
                                 AngleUnit.DEGREES,
                                 0
                         )
@@ -155,15 +155,15 @@ public class Teleop extends LinearOpMode {
                 movement.drive(Math.toRadians(getHeading()));
             }
 
-            boolean currentLeftBumper = gamepad1.left_bumper;
-            if (currentLeftBumper && !lastLeftBumper) {
+            boolean currentLeftTrigger = gamepad1.left_trigger > 0.5;
+            if (currentLeftTrigger && !lastLeftTrigger) {
                 if (is_lowered) {
                     liftDolphin();
                 } else {
                     lowerDolphin();
                 }
             }
-            lastLeftBumper = currentLeftBumper;
+            lastLeftTrigger = currentLeftTrigger;
 
             // --- Telemetry ---
             telemetry.addData("Pinpoint Status", pinpoint.getDeviceStatus());
