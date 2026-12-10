@@ -51,11 +51,10 @@ public class TestRed1 extends LinearOpMode {
     private static final long COLLECT_FLOWER_TIME_MS = 1000;
     private static final long LOWER_DOLPHIN_TIME_MS = 1000;
     private final ElapsedTime matchTimer = new ElapsedTime();
-    private boolean hive1_up = false;
+    private boolean hive1_up = true;
     private boolean hive2_up = false;
     private boolean done_execute = false;
     private boolean loaded = false;
-    private boolean test = false;
     private boolean forceParked = false;
     private boolean shoot = false;
     private boolean done_auto = false;
@@ -83,7 +82,6 @@ public class TestRed1 extends LinearOpMode {
     // Commands
     private void dontShoot() {
         shoot = false;
-        loaded = false;
 //        leftCR.setPower(0);
 //        rightCR.setPower(0);
 //        integration.setPower(0);
@@ -100,7 +98,6 @@ public class TestRed1 extends LinearOpMode {
     // --- Shooting method ---
     public void shoot() {
         shoot = true;
-        shootCount++;
 //        leftCR.setPower(-1);
 //        rightCR.setPower(1);
 //        integration.setPower(-0.7);
@@ -110,25 +107,19 @@ public class TestRed1 extends LinearOpMode {
         telemetry.update();
     }
     public void doneExecute() {done_execute = true;}
-    public void doneCollecting() {
-        loaded = true;
-        collectCount++;
-    }
     // Autonomous Routines
     public Command Start() {
         return sequential(
                 instant(this::liftDolphin),
                 follow(follower, start_shoot1()),
                 // shoot
-                waitMs(1000),
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
                 instant(this::dontShoot),
                 // collect Garden
                 follow(follower, shoot1_blueGardenStart()),
                 follow(follower, blueGardenStart_blueGardenEnd()),
-                instant(this::doneCollecting),
-                waitMs(1000),
+                waitMs(500),
                 // get ready to shoot again
                 follow(follower, blueGardenEnd_shoot1()),
                 // check for hive tip
@@ -157,17 +148,17 @@ public class TestRed1 extends LinearOpMode {
                 instant(this::doneExecute)
         );
     }
-    public Command ShootPosition1() {
-        return sequential(
-                // shoot on home side to tip hive
-                follow(follower, goToShoot1()),
-                instant(this::shoot),
-                waitMs(SHOOT_TIME_MS),
-                instant(this::dontShoot),
-                waitMs(1000),
-                instant(this::doneExecute)
-        );
-    }
+//    public Command ShootPosition1() {
+//        return sequential(
+//                // shoot on home side to tip hive
+//                follow(follower, goToShoot1()),
+//                instant(this::shoot),
+//                waitMs(SHOOT_TIME_MS),
+//                instant(this::dontShoot),
+//                waitMs(1000),
+//                instant(this::doneExecute)
+//        );
+//    }
     public Command collectFlower2(){
         return sequential(
                 // collect flower
@@ -178,11 +169,10 @@ public class TestRed1 extends LinearOpMode {
                 waitMs(COLLECT_FLOWER_TIME_MS),
                 follow(follower, blueFlower2End_blueFlower2Start()),
                 instant(this::liftDolphin),
-                instant(this::doneCollecting),
                 // shoot on home side
                 follow(follower, goToShoot1()),
                 instant(this::telemetryConformation),
-                waitMs(1000),
+                waitMs(2000),
                 instant(this::doneExecute)
         );
     }
@@ -233,6 +223,9 @@ public class TestRed1 extends LinearOpMode {
         matchTimer.reset();
         resetRuntime();
         schedule(Start());
+        shootCount++;
+        collectCount++;
+        currentTask = "Start()";
 
 //        if (shooter != null && counterRoller != null){
 //
@@ -266,60 +259,37 @@ public class TestRed1 extends LinearOpMode {
 
             if (done_execute) {
                 done_execute = false;
-                if (collectCount >= 2 && shootCount >= 3) {
-                    done_auto = true;
-                }
-                if (!done_auto) {
+                if (shootCount >= 3 && collectCount >= 2) {
+                    schedule(sequential(follow(follower, goToHome())));
+                    currentTask = "parking";
+                } else {
                     if (loaded) {
-                        telemetry.addLine("Loaded");
-                        if (llResult != null) {
-                            if (llResult.isValid()) {
-                                if (!llResult.getFiducialResults().isEmpty()) {
-                                    id = llResult.getFiducialResults().get(0).getFiducialId();
-                                    telemetry.addData("Limelight ID: ", llResult.getFiducialResults());
-                                    int IdNum = llResult.getFiducialResults().get(0).getFiducialId();
-                                    if (IdNum == 34 || IdNum == 35 || IdNum == 36 || IdNum == 37) {
-                                        hive1_up = true;
-                                        hive2_up = false;
-                                    } else if (IdNum == 30 || IdNum == 31 || IdNum == 32 || IdNum == 33) {
-                                        hive2_up = true;
-                                        hive1_up = false;
-                                    }
-                                    telemetry.addData("No Hive Tip, Id = ", IdNum);
-                                    Scheduler.schedule(ShootAtPosition());
-                                    currentTask = "ShootAtPosition";
-                                } else {
-                                    id = 0;
-                                    //No Apriltags detected -> Yes hive Tip -> go to other side and shoot or just shoot if not sure which side
-                                    telemetry.addLine("Hive not detected; assuming it is tipped");
-                                    if (hive1_up) {
-                                        telemetry.addLine("Hive Tip Identified");
-                                        telemetry.addLine("Hive 1 was Up, going to Hive 2");
-                                        Scheduler.schedule(ShootPosition2());
-                                        currentTask = "ShootPosition2";
-                                    } else if (hive2_up) {
-                                        telemetry.addLine("Hive Tip Identified");
-                                        telemetry.addLine("Hive 2 was Up, going to Hive 1");
-                                        Scheduler.schedule(ShootPosition1());
-                                        currentTask = "ShootPosition1";
-                                    } else {
-                                        telemetry.addLine("Not Sure Which Hive was Up, Just Shooting");
-                                        Scheduler.schedule(ShootAtPosition());
-                                        currentTask = "ShootAtPosition";
-                                    }
-                                }
-                            }
+                        // if (aprilTags is detected)
+                        if ((llResult != null && llResult.isValid() && !llResult.getFiducialResults().isEmpty())) {
+                            // hive still not tipped; shootAtPosition() and collectFlower2()
+                            schedule(ShootAtPosition());
+                            loaded = false;
+                            hive1_up = false;
+                            hive2_up = true;
+                            currentTask = "ShootAtPosition()";
+                            shootCount++;
+                        } else {
+                            schedule(ShootPosition2());
+                            currentTask = "ShootPosition2()";
+                            shootCount++;
+                            loaded = false;
+                            hive1_up = true;
+                            hive2_up = false;
                         }
                     } else {
-                        telemetry.addLine("Not Loaded; Collecting from Flower");
                         schedule(collectFlower2());
-                        currentTask = "collectFlower2";
+                        loaded = true;
+                        collectCount++;
+                        currentTask = "collectFlower2()";
                     }
-                } else {
-                    schedule(follow(follower, goToHome()));
-                    currentTask = "parking";
                 }
             }
+
             if (shoot)
             {
                 telemetry.addLine("SHOOTING");
