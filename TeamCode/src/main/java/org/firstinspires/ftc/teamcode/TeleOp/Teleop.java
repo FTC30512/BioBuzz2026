@@ -70,13 +70,16 @@ public class Teleop extends LinearOpMode {
     private double lastTurnError = 0;
     private ElapsedTime aimTimer = new ElapsedTime();
     private ElapsedTime settleTimer = new ElapsedTime();
-
     // --- Turning PD Constants ---
     private static final double TURN_KP = 0.028;        // Snap speed toward target
     private static final double TURN_KD = 0.0025;       // Damping to prevent overshoot/oscillation
     private static final double MIN_TURN_POWER = 0.1;  // Minimum power to overcome static friction
     private static final double MAX_TURN_POWER = 1;  // Maximum turn speed
     private static final double AIM_TOLERANCE_DEG = 2;
+    private int shooter_vel = 0;
+    public void calculateShooterSpeed(){
+        shooter_vel = (int)Math.ceil(3.2 * calculateDistance() + 860.54);
+    }
 
     @SuppressLint("DefaultLocale")
     @Override
@@ -109,8 +112,9 @@ public class Teleop extends LinearOpMode {
 
         // --- Main loop ---
         while (opModeIsActive()) {
-
             pinpoint.update();
+            calculateShooterSpeed();
+            shooter.setVelocity(shooter_vel);
 
             if (gamepad1.b) {
                 resetHeading();
@@ -179,7 +183,9 @@ public class Teleop extends LinearOpMode {
                 telemetry.addData("Tag Detected", false);
             }
 
-            telemetry.addData("Calculated angle", calculateHeading());
+            telemetry.addData("Calculated angle: ", calculateHeading());
+            telemetry.addData("Calculated Distance: ", calculateDistance());
+            telemetry.addData("Shooter velocity: ", shooter_vel);
             telemetry.update();
         }
     }
@@ -356,4 +362,17 @@ public class Teleop extends LinearOpMode {
 
         return Math.toDegrees(Math.atan2(y_offset,x_offset));
     }
+    public double calculateDistance(){
+        double x_offset = 0, y_offset = 0;
+
+        if (pinpoint.getPosition().getY(DistanceUnit.INCH) < 72){
+            x_offset = hive1.getX(DistanceUnit.INCH)- pinpoint.getPosX(DistanceUnit.INCH);
+            y_offset = hive1.getY(DistanceUnit.INCH)- pinpoint.getPosY(DistanceUnit.INCH);
+        } else {
+            x_offset = hive2.getX(DistanceUnit.INCH)- pinpoint.getPosX(DistanceUnit.INCH);
+            y_offset = hive2.getY(DistanceUnit.INCH)- pinpoint.getPosY(DistanceUnit.INCH);
+        }
+        return Math.sqrt(x_offset*x_offset + y_offset * y_offset);
+    }
+
 }

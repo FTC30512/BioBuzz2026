@@ -25,8 +25,8 @@ public class testShooter extends LinearOpMode {
         CRServo leftCR, rightCR;
 
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-//        counterRoller.setDirection(DcMotorSimple.Direction.REVERSE);
         shooter.setDirection(DcMotorSimple.Direction.REVERSE);
+//        counterRoller.setDirection(DcMotorSimple.Direction.REVERSE);
         counterRoller.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         leftCR = hardwareMap.get(CRServo.class, "leftCR");
         rightCR = hardwareMap.get(CRServo.class, "rightCR");
@@ -42,7 +42,7 @@ public class testShooter extends LinearOpMode {
 
         double Shooterspeed = 1015;
         double CRSpeed = 1210;
-        double offsetStep = 25;
+        double offsetStep = 10;
         double ta = 0;
 
         boolean prevLeftBumper = false;
@@ -75,10 +75,10 @@ public class testShooter extends LinearOpMode {
             boolean currDpadDown = gamepad1.dpad_down;
 
             if (currLeftBumper && !prevLeftBumper) {
-                Shooterspeed -= 15;
+                Shooterspeed -= offsetStep;
             }
             if (currRightBumper && !prevRightBumper) {
-                Shooterspeed += 15;
+                Shooterspeed += offsetStep;
             }
             if (currDpadUp && !prevDpadUp) {
                 CRSpeed += offsetStep;
