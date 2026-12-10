@@ -52,11 +52,11 @@ public class Teleop extends LinearOpMode {
     private double tag_offset = 0;
     private final Pose2D home = new Pose2D(DistanceUnit.INCH, 11, 96, AngleUnit.DEGREES, 0);
 
-    private final Pose2D hive1 = new Pose2D(DistanceUnit.INCH, 58, 58, AngleUnit.DEGREES, 0);
+    private final Pose2D hive1 = new Pose2D(DistanceUnit.INCH, 58, 57, AngleUnit.DEGREES, 0);
 
-    private final Pose2D hive2 = new Pose2D(DistanceUnit.INCH, 58, 84, AngleUnit.DEGREES, 0);
+    private final Pose2D hive2 = new Pose2D(DistanceUnit.INCH, 58, 85, AngleUnit.DEGREES, 0);
 
-    private boolean lastLeftBumper = false;
+    private boolean lastLeftTrigger = false;
 
     // --- Auto-Aim & Shoot State Machine ---
     private enum ShootState {
@@ -76,9 +76,62 @@ public class Teleop extends LinearOpMode {
     private static final double MIN_TURN_POWER = 0.1;  // Minimum power to overcome static friction
     private static final double MAX_TURN_POWER = 1;  // Maximum turn speed
     private static final double AIM_TOLERANCE_DEG = 2;
-    private int shooter_vel = 0;
+    private int shooter_vel = 950;
+    private boolean prevLeftBumper = false, prevRightBumper = false, calculated_distance = false;
     public void calculateShooterSpeed(){
-        shooter_vel = (int)Math.ceil(3.2 * calculateDistance() + 860.54);
+        int temp_shoot;
+        double distance = calculateDistance();
+        if(distance < 50){
+            shooter_vel = (int)(950 - (50 - distance));
+        }
+        else if (distance >= 50 && distance < 60)
+        {
+            shooter_vel = (int)(950 + (distance - 50) * 3.5);
+        }
+        else if (distance >= 60 && distance < 70)
+        {
+            shooter_vel = (int)(985 + (distance - 60) * 7.5);
+        }
+        else if (distance >= 70 && distance < 80)
+        {
+            shooter_vel = (int)(1060 + (distance - 70) * 6.5);
+        }
+        else{
+            shooter_vel = (int)(1125 + (distance - 80) * 8);
+        }
+//        else if(calculateDistance() > 40 && calculateDistance() < 50 ){
+//            temp_shoot = 980;
+//        }
+//        else if(calculateDistance() > 50 && calculateDistance() < 60 ){
+//            temp_shoot = 1025;
+//        }
+//        else if(calculateDistance() > 60 && calculateDistance() < 65 ){
+//            temp_shoot = 1100;
+//        }
+//        else if(calculateDistance() > 65 && calculateDistance() < 70 ){
+//            temp_shoot = 1115;
+//        }
+//        else if(calculateDistance() > 70 && calculateDistance() < 80 ){
+//            temp_shoot = 1150;
+//        }
+//         else if(calculateDistance() > 80){
+//            temp_shoot = 1175;
+//        }
+
+        boolean currLeftBumper = gamepad1.left_bumper;
+        boolean currRightBumper = gamepad1.right_bumper;
+
+        if (currLeftBumper && !prevLeftBumper) {
+            shooter_vel -= 5;
+        }
+        if (currRightBumper && !prevRightBumper) {
+            shooter_vel += 5;
+        }
+
+        prevLeftBumper = currLeftBumper;
+        prevRightBumper = currRightBumper;
+
+        //shooter_vel = (int)Math.ceil(3.5 * calculateDistance() + 830);
     }
 
     @SuppressLint("DefaultLocale")
@@ -124,8 +177,8 @@ public class Teleop extends LinearOpMode {
                 pinpoint.setPosition(
                         new Pose2D(
                                 DistanceUnit.INCH,
-                                9.0,
-                                8.5,
+                                6.25,
+                                133.63,
                                 AngleUnit.DEGREES,
                                 0
                         )
@@ -159,30 +212,32 @@ public class Teleop extends LinearOpMode {
                 movement.drive(Math.toRadians(getHeading()));
             }
 
-            boolean currentLeftBumper = gamepad1.left_bumper;
-            if (currentLeftBumper && !lastLeftBumper) {
+            boolean currentLeftTrigger = gamepad1.left_trigger > 0.5;
+            if (currentLeftTrigger && !lastLeftTrigger) {
                 if (is_lowered) {
                     liftDolphin();
                 } else {
                     lowerDolphin();
                 }
             }
-            lastLeftBumper = currentLeftBumper;
+            lastLeftTrigger = currentLeftTrigger;
 
             // --- Telemetry ---
             telemetry.addData("Pinpoint Status", pinpoint.getDeviceStatus());
             telemetry.addData("Shoot State", shootState);
             telemetry.addData("Current Heading", String.format("%.2f", getHeading()));
-            telemetry.addData("Target Heading", String.format("%.2f", targetHeadingDeg));
-            if (llResult != null && llResult.isValid()) {
-                telemetry.addData("Tag Detected", true);
-                telemetry.addData("Tx", String.format("%.2f", llResult.getTx()));
-                telemetry.addData("Ty", String.format("%.2f", llResult.getTy()));
-                telemetry.addData("Ta", String.format("%.2f", llResult.getTa()));
-            } else {
-                telemetry.addData("Tag Detected", false);
-            }
-
+            //telemetry.addData("Target Heading", String.format("%.2f", targetHeadingDeg));
+//            if (llResult != null && llResult.isValid()) {
+//                telemetry.addData("Tag Detected", true);
+//                telemetry.addData("Tx", String.format("%.2f", llResult.getTx()));
+//                telemetry.addData("Ty", String.format("%.2f", llResult.getTy()));
+//                telemetry.addData("Ta", String.format("%.2f", llResult.getTa()));
+//            } else {
+//                telemetry.addData("Tag Detected", false);
+//            }
+            telemetry.addData("Position: ", "[ %.2f, %.2f ]",
+                    pinpoint.getPosition().getX(DistanceUnit.INCH),
+                    pinpoint.getPosition().getY(DistanceUnit.INCH));
             telemetry.addData("Calculated angle: ", calculateHeading());
             telemetry.addData("Calculated Distance: ", calculateDistance());
             telemetry.addData("Shooter velocity: ", shooter_vel);
@@ -226,7 +281,8 @@ public class Teleop extends LinearOpMode {
 
         // Pinpoint Odometry
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
-        pinpoint.setOffsets(-7.0, -5.625, DistanceUnit.INCH);
+        pinpoint.setOffsets(-7.25, -6.0, DistanceUnit.INCH);
+        //pinpoint.setOffsets(-7.0, -5.625, DistanceUnit.INCH);
         pinpoint.setEncoderDirections(
                 GoBildaPinpointDriver.EncoderDirection.FORWARD,
                 GoBildaPinpointDriver.EncoderDirection.FORWARD
@@ -316,6 +372,7 @@ public class Teleop extends LinearOpMode {
                 leftCR.setPower(-1);
                 rightCR.setPower(1);
                 integration.setPower(-1);
+
                 break;
         }
     }
