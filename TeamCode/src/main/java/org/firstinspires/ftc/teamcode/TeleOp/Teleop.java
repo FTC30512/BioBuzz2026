@@ -282,7 +282,7 @@ public class Teleop extends LinearOpMode {
         // Pinpoint Odometry
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
         pinpoint.setOffsets(-7.25, -6.0, DistanceUnit.INCH);
-        //pinpoint.setOffsets(-7.0, -5.625, DistanceUnit.INCH);
+
         pinpoint.setEncoderDirections(
                 GoBildaPinpointDriver.EncoderDirection.FORWARD,
                 GoBildaPinpointDriver.EncoderDirection.FORWARD
