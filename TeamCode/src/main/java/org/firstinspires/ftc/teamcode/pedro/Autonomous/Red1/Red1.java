@@ -68,7 +68,7 @@ public class Red1 extends LinearOpMode {
     private final Pose start = poseFactory.of(83, 132.5, 270);
     private final Pose shoot1 = poseFactory.of(116, 125, 232);
     private final Pose blueGardenStart = poseFactory.of(119, 131, 0);
-    private final Pose blueGardenEnd = poseFactory.of(128.5, 131, 0);
+    private final Pose blueGardenEnd = poseFactory.of(130, 131, 0);
     private final Pose blueGardenEnd_shoot1CP = poseFactory.of(127.5,122.5, 0);
     //Shoot Other Side
     private final Pose shoot2 = poseFactory.of(116, 16, 127);

@@ -38,7 +38,7 @@ public class Blue2 extends LinearOpMode {
     private CRServo leftCR, rightCR;
     private Servo leftDolphin, rightDolphin;
 //     Important Constants
-    private static final double SHOOTER_VELOCITY = 990;
+    private static final double SHOOTER_VELOCITY = 960;
     private static final double COUNTER_VELOCITY = 1160;
 
 
@@ -83,7 +83,7 @@ public class Blue2 extends LinearOpMode {
     public void shoot() {
         leftCR.setPower(-1);
         rightCR.setPower(1);
-        integration.setPower(1);
+        integration.setPower(-1);
     }
     public void waitForTip() {
         while (!hiveTipped) {

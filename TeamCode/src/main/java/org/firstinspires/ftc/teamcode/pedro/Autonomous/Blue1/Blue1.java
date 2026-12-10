@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.pedro.Autonomous.Blue1;
 
-import static com.pedropathing.api.Paths.curve;
-import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
@@ -15,6 +13,8 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
+import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -22,12 +22,9 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
-
-import com.qualcomm.hardware.limelightvision.LLResult;
-import com.qualcomm.hardware.limelightvision.Limelight3A;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
 @Autonomous(name = "Blue1", group = "Blue1")
 public class Blue1 extends LinearOpMode {
@@ -44,14 +41,14 @@ public class Blue1 extends LinearOpMode {
 
 
 
-    private static final double SHOOTER_VELOCITY = 990;
+    private static final double SHOOTER_VELOCITY = 960;
     private static final double COUNTER_VELOCITY = 1160;
 
 
 
     private final double Kp = 255.0, Ki = 0.0, Kd = 0.0, Kf = 11.62;
     private static final long SHOOT_TIME_MS = 2000;
-    private static final long COLLECT_FLOWER_TIME_MS = 3000;
+    private static final long COLLECT_FLOWER_TIME_MS = 1500;
     private static final long LOWER_DOLPHIN_TIME_MS = 1000;
     private final ElapsedTime matchTimer = new ElapsedTime();
     private boolean hive1_up = false;
@@ -60,15 +57,21 @@ public class Blue1 extends LinearOpMode {
     private boolean loaded = false;
     private boolean test = false;
     private boolean forceParked = false;
+    private boolean shoot = false;
+    private boolean done_auto = false;
+    private String currentTask = "";
+    private int shootCount = 0;
+    private int collectCount = 0;
+    private int id = 0;
     //Poses
     private final PoseFactory poseFactory = PoseFactory.degrees();
     private final Pose start = poseFactory.of(83, 132.5, 270);
-    private final Pose shoot1 = poseFactory.of(116, 125, 230);
-    private final Pose blueGardenStart = poseFactory.of(119, 130, 0);
-    private final Pose blueGardenEnd = poseFactory.of(130, 130, 0);
+    private final Pose shoot1 = poseFactory.of(116, 125, 232);
+    private final Pose blueGardenStart = poseFactory.of(119, 131, 0);
+    private final Pose blueGardenEnd = poseFactory.of(130, 131, 0);
     private final Pose blueGardenEnd_shoot1CP = poseFactory.of(127.5,122.5, 0);
     //Shoot Other Side
-    private final Pose shoot2 = poseFactory.of(116, 16, 130);
+    private final Pose shoot2 = poseFactory.of(116, 16, 127);
     private final Pose blueFlower1Start = poseFactory.of(94.5, 22.5, 270);
     private final Pose blueFlower1End = poseFactory.of(94.5, 15.5, 270);
     private final Pose home = poseFactory.of(131, 46, 180);
@@ -97,7 +100,7 @@ public class Blue1 extends LinearOpMode {
     public void shoot() {
         leftCR.setPower(-1);
         rightCR.setPower(1);
-        integration.setPower(-0.7);
+        integration.setPower(-1);
     }
     public void doneExecute() {done_execute = true;}
     public void doneShooting(){loaded = false;}
@@ -129,6 +132,7 @@ public class Blue1 extends LinearOpMode {
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
                 instant(this::dontShoot),
+                waitMs(1000),
                 instant(this::doneShooting),
                 instant(this::doneExecute)
         );
@@ -137,9 +141,11 @@ public class Blue1 extends LinearOpMode {
         return sequential(
                 // go to away side and shoot
                 follow(follower, goToShoot2()),
+                waitMs(500),
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
                 instant(this::dontShoot),
+                waitMs(1000),
                 instant(this::doneShooting),
                 instant(this::doneExecute)
         );
@@ -164,11 +170,12 @@ public class Blue1 extends LinearOpMode {
                 follow(follower, blueFlower2Start_blueFlower2End()),
                 waitMs(COLLECT_FLOWER_TIME_MS),
                 follow(follower, blueFlower2End_blueFlower2Start()),
+                waitMs(500),
                 instant(this::liftDolphin),
                 // shoot on home side
                 follow(follower, goToShoot1()),
                 instant(this::doneCollecting),
-                waitMs(1000),
+                waitMs(2000),
                 instant(this::doneExecute)
         );
     }
@@ -204,6 +211,7 @@ public class Blue1 extends LinearOpMode {
         shooter.setVelocityPIDFCoefficients(250, 0, 1,  14.1);
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
+        liftDolphin();
         telemetry.addLine("Ready");
         telemetry.update();
 
@@ -218,7 +226,11 @@ public class Blue1 extends LinearOpMode {
         waitForStart();
         matchTimer.reset();
         resetRuntime();
+        intake.setPower(-1);
         schedule(Start());
+        shootCount++;
+        collectCount++;
+        currentTask = "Start()";
 
         if (shooter != null && counterRoller != null){
 
@@ -240,48 +252,58 @@ public class Blue1 extends LinearOpMode {
             telemetry.addData("Hive up = ", (hive1_up)?"1":((hive2_up)?"2":"Do not Know"));
             follower.update();
             Scheduler.execute();
-            if (!forceParked && matchTimer.seconds() >= 25.0) {
+            if (!forceParked && matchTimer.seconds() >= 25.0 || done_auto) {
                 Scheduler.reset();
                 schedule(follow(follower, goToHome()));
                 forceParked = true;
                 done_execute = false;
+                currentTask = "parking";
             }
 
             if (done_execute) {
                 done_execute = false;
-                if (loaded) {
-                    telemetry.addLine("Loaded");
-                    if (llResult != null && llResult.isValid() && !llResult.getFiducialResults().isEmpty()) {
-                        int IdNum = llResult.getFiducialResults().get(0).getFiducialId();
-                        if (IdNum == 42 || IdNum == 43 || IdNum == 44 || IdNum == 45)
-                            hive1_up = true;
-                        else if (IdNum == 38 || IdNum == 39 || IdNum == 40 || IdNum == 41)
+               if (shootCount >= 3 && collectCount >= 2) {
+                    schedule(sequential(follow(follower, goToHome())));
+                    currentTask = "parking";
+                } else {
+                    if (loaded) {
+                        // if (aprilTags is detected)
+                        if ((llResult != null && llResult.isValid() && !llResult.getFiducialResults().isEmpty())) {
+                            // hive still not tipped; shootAtPosition() and collectFlower2()
+                            schedule(ShootAtPosition());
+                            loaded = false;
+                            hive1_up = false;
                             hive2_up = true;
-                        telemetry.addData("No Hive Tip, Id = ", IdNum);
-                        Scheduler.schedule(ShootAtPosition());
-                    } else {
-                        //No Apriltags detected -> Yes hive Tip -> schedule(ifHiveTip)
-                        if (hive1_up) {
-                            telemetry.addLine("Hive Tip Identified");
-                            telemetry.addLine("Hive 1 was Up, going to Hive 2");
-                            Scheduler.schedule(ShootPosition2());
-                        } else if (hive2_up) {
-                            telemetry.addLine("Hive Tip Identified");
-                            telemetry.addLine("Hive 2 was Up, going to Hive 1");
-                            Scheduler.schedule(ShootPosition1());
+                            currentTask = "ShootAtPosition()";
+                            shootCount++;
                         } else {
-                            telemetry.addLine("Hive Tip Identified");
-                            telemetry.addLine("Not Sure Which Hive was Up, Just Shooting");
-                            Scheduler.schedule(ShootAtPosition());
+                            schedule(ShootPosition2());
+                            currentTask = "ShootPosition2()";
+                            shootCount++;
+                            loaded = false;
+                            hive1_up = true;
+                            hive2_up = false;
                         }
+                    } else {
+                        schedule(collectFlower2());
+                        loaded = true;
+                        collectCount++;
+                        currentTask = "collectFlower2()";
                     }
                 }
-                else {
-                    telemetry.addLine("Not Loaded");
-                    telemetry.addLine("Done Shooting, Going to Load from the Flower");
-                    Scheduler.schedule(collectFlower2());
-                }
             }
+
+            if (shoot)
+            {
+                telemetry.addLine("SHOOTING");
+            }
+            else {
+                telemetry.addLine("NOT SHOOTING");
+            }
+            telemetry.addData("April tag ID: ", id);
+            telemetry.addLine("Currently doing: " + currentTask);
+            telemetry.addData("shootCount: ", shootCount);
+            telemetry.addData("collectCount: ", collectCount);
             telemetry.update();
 //            telemetry.addData("x", follower.pose().x());
 //            telemetry.addData("y", follower.pose().y());

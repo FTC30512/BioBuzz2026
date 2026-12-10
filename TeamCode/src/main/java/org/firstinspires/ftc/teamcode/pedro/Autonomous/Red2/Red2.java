@@ -37,8 +37,8 @@ public class Red2 extends LinearOpMode {
     private DcMotorEx shooter, counterRoller;
     private CRServo leftCR, rightCR;
     private Servo leftDolphin, rightDolphin;
-    //     Important Constants
-    private static final double SHOOTER_VELOCITY = 990;
+//     Important Constants
+    private static final double SHOOTER_VELOCITY = 960;
     private static final double COUNTER_VELOCITY = 1160;
 
 
@@ -69,7 +69,6 @@ public class Red2 extends LinearOpMode {
         rightCR.setPower(0);
         integration.setPower(0);
     }
-
     public void lowerDolphin() {
         leftDolphin.setPosition(0.8);
         rightDolphin.setPosition(0.2);
@@ -84,7 +83,7 @@ public class Red2 extends LinearOpMode {
     public void shoot() {
         leftCR.setPower(-1);
         rightCR.setPower(1);
-        integration.setPower(1);
+        integration.setPower(-1);
     }
     public void waitForTip() {
         while (!hiveTipped) {
