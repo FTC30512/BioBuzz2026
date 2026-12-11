@@ -130,7 +130,6 @@ public class Red2 extends LinearOpMode {
                 instant(this::liftDolphin),
                 //return to shoot position
                 follow(follower, blueFlower1Start_shoot2()),
-                instant(this::waitForTip),
                 //shoot
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
