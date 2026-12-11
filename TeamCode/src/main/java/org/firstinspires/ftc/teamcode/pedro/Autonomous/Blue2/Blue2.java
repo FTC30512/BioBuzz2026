@@ -47,6 +47,8 @@ public class Blue2 extends LinearOpMode {
     private static final long COLLECT_FLOWER_TIME_MS = 3000;
     private static final long LOWER_DOLPHIN_TIME_MS = 1000;
     private boolean hiveTipped = false;
+    private boolean done_execute = false;
+    private boolean done_auto = false;
     private Pose currentPose;
     private final ElapsedTime matchTimer = new ElapsedTime();
     private boolean forceParked = false;
@@ -56,10 +58,11 @@ public class Blue2 extends LinearOpMode {
     private final Pose start = poseFactory.of(84, 9, 90);
     private final Pose shoot2 = poseFactory.of(84, 18, 90);
     private final Pose start_shoot2CP = poseFactory.of(78.889, 24.6596, 0);
-    private final Pose blueFlower1Start = poseFactory.of(94.5, 23.5, 270);
+    private final Pose blueFlower1Start = poseFactory.of(94.5, 22.5, 270);
     private final Pose blueFlower1End = poseFactory.of(94.5, 15.5, 270);
     private final Pose home = poseFactory.of(131, 23, 180);
 
+    private void doneAuto(){ done_auto = true;}
     // Commands
     private void dontShoot() {
         leftCR.setPower(0);
@@ -67,13 +70,13 @@ public class Blue2 extends LinearOpMode {
         integration.setPower(0);
     }
     public void lowerDolphin() {
-        leftDolphin.setPosition(0.8);
-        rightDolphin.setPosition(0.2);
+        leftDolphin.setPosition(0.95);
+        rightDolphin.setPosition(0.675);
     }
 
     public void liftDolphin() {
-        leftDolphin.setPosition(0.3);
-        rightDolphin.setPosition(0.65);
+        leftDolphin.setPosition(0.6);
+        rightDolphin.setPosition(0);
     }
 
     // --- Shooting method ---
@@ -134,7 +137,8 @@ public class Blue2 extends LinearOpMode {
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
                 instant(this::dontShoot),
-                follow(follower, goToHome())
+                follow(follower, goToHome()),
+                waitMs(100)
         );
     }
     public Command goHome(){
@@ -202,6 +206,8 @@ public class Blue2 extends LinearOpMode {
             telemetry.addData("Runtime: ", getRuntime());
             llResult = limelight.getLatestResult();
             currentPose = follower.pose();
+
+            intake.setPower(-1);
 
             follower.update();
             Scheduler.execute();

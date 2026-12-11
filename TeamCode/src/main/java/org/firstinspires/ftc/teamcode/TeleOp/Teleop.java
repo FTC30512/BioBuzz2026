@@ -312,15 +312,13 @@ public class Teleop extends LinearOpMode {
     }
 
     public void lowerDolphin() {
-        leftDolphin.setPosition(0.8);
-        rightDolphin.setPosition(0.2);
-        is_lowered = true;
+        leftDolphin.setPosition(0.95);
+        rightDolphin.setPosition(0.675);
     }
 
     public void liftDolphin() {
-        leftDolphin.setPosition(0.3);
-        rightDolphin.setPosition(0.65);
-        is_lowered = false;
+        leftDolphin.setPosition(0.6);
+        rightDolphin.setPosition(0);
     }
 
     // --- Aim First, Then Shoot ---

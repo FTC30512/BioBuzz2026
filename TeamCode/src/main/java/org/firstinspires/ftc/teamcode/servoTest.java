@@ -16,6 +16,7 @@ public class servoTest extends LinearOpMode {
 
         Servo leftDolphin = hardwareMap.get(Servo.class, "leftDolphin");
         Servo rightDolphin = hardwareMap.get(Servo.class, "rightDolphin");
+        leftDolphin.setDirection(Servo.Direction.REVERSE);
 
 
         waitForStart();
@@ -24,13 +25,13 @@ public class servoTest extends LinearOpMode {
 
 
             if (gamepad1.right_trigger>0.5) {
-                leftDolphin.setPosition(0.8);
-                rightDolphin.setPosition(0.2);
+                leftDolphin.setPosition(0.95);
+                rightDolphin.setPosition(0.675);
 //                rightDolphin.setPosition(1);
 //                leftDolphin.setPosition(0);
             } else{
-                leftDolphin.setPosition(0.3);
-                rightDolphin.setPosition(0.65);
+                leftDolphin.setPosition(0.6);
+                rightDolphin.setPosition(0);
                 //rightDolphin.setPosition(0.65);
 //                leftDolphin.setPosition(0.45);
             }

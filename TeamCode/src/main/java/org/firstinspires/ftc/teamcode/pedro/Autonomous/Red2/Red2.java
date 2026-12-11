@@ -41,7 +41,6 @@ public class Red2 extends LinearOpMode {
     private static final double SHOOTER_VELOCITY = 960;
     private static final double COUNTER_VELOCITY = 1160;
 
-
     private final double Kp = 255.0, Ki = 0.0, Kd = 0.0, Kf = 11.62;
     private static final long SHOOT_TIME_MS = 2000;
     private static final long COLLECT_FLOWER_TIME_MS = 3000;
@@ -67,13 +66,13 @@ public class Red2 extends LinearOpMode {
         integration.setPower(0);
     }
     public void lowerDolphin() {
-        leftDolphin.setPosition(0.8);
-        rightDolphin.setPosition(0.2);
+        leftDolphin.setPosition(0.95);
+        rightDolphin.setPosition(0.675);
     }
 
     public void liftDolphin() {
-        leftDolphin.setPosition(0.3);
-        rightDolphin.setPosition(0.65);
+        leftDolphin.setPosition(0.6);
+        rightDolphin.setPosition(0);
     }
 
     // --- Shooting method ---
