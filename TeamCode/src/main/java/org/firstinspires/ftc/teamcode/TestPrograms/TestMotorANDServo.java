@@ -29,8 +29,8 @@ public class TestMotorANDServo extends LinearOpMode {
 
         waitForStart();
 
-        leftDolphin.setPosition(0.3);
-        rightDolphin.setPosition(0.65);
+        leftDolphin.setPosition(0);
+        rightDolphin.setPosition(0);
         telemetry.addLine("Set Dolphin to UP");
         boolean dolphinUp = true;
 
@@ -42,18 +42,19 @@ public class TestMotorANDServo extends LinearOpMode {
             if (gamepad1.right_trigger > 0.5) {
                 if (dolphinUp) {
                     // lower dolphin
-                    leftDolphin.setPosition(0.8);
-                    rightDolphin.setPosition(0.2);
+                    leftDolphin.setPosition(0);
+                    rightDolphin.setPosition(0);
                     dolphinUp = false;
                     telemetry.addLine("Lowering Dolphin");
                 } else {
                     // lift dolphin
-                    leftDolphin.setPosition(0.3);
-                    rightDolphin.setPosition(0.65);
+                    leftDolphin.setPosition(0.5);
+                    rightDolphin.setPosition(0.5);
                     dolphinUp = true;
                     telemetry.addLine("Lifting Dolphin");
                 }
             }
+            telemetry.update();
         }
     }
 }

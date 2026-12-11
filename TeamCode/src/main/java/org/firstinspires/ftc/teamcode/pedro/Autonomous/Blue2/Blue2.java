@@ -70,13 +70,13 @@ public class Blue2 extends LinearOpMode {
         integration.setPower(0);
     }
     public void lowerDolphin() {
-        leftDolphin.setPosition(0.8);
-        rightDolphin.setPosition(0.2);
+        leftDolphin.setPosition(0.95);
+        rightDolphin.setPosition(0.675);
     }
 
     public void liftDolphin() {
-        leftDolphin.setPosition(0.3);
-        rightDolphin.setPosition(0.65);
+        leftDolphin.setPosition(0.6);
+        rightDolphin.setPosition(0);
     }
 
     // --- Shooting method ---
@@ -118,6 +118,7 @@ public class Blue2 extends LinearOpMode {
                 follow(follower, start_shoot2()),
                 //wait for hive to tip
                 instant(this::waitForTip),
+                waitMs(1000),
                 //shoot
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
@@ -125,17 +126,21 @@ public class Blue2 extends LinearOpMode {
                 //collect blueFlower1
                 follow(follower, shoot2_blueFlower1Start()),
                 instant(this::lowerDolphin),
+                waitMs(1000),
                 follow(follower, blueFlower1Start_blueFlower1End()),
                 waitMs(LOWER_DOLPHIN_TIME_MS),
                 follow(follower, blueFlower1End_blueFlower1Start()),
+                waitMs(100),
                 instant(this::liftDolphin),
                 //return to shoot position
                 follow(follower, blueFlower1Start_shoot2()),
+                waitMs(100),
                 //shoot
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
                 instant(this::dontShoot),
-                follow(follower, goToHome())
+                follow(follower, goToHome()),
+                waitMs(100)
         );
     }
     public Command goHome(){
@@ -203,6 +208,8 @@ public class Blue2 extends LinearOpMode {
             telemetry.addData("Runtime: ", getRuntime());
             llResult = limelight.getLatestResult();
             currentPose = follower.pose();
+
+            intake.setPower(-1);
 
             follower.update();
             Scheduler.execute();
