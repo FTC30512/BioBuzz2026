@@ -27,7 +27,7 @@ import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-@Autonomous(name = "Red2", group = "Red2")
+@Autonomous(name = "Blue2", group = "Blue2")
 public class Red2 extends LinearOpMode {
     private Follower follower;
     Limelight3A limelight;
@@ -37,7 +37,7 @@ public class Red2 extends LinearOpMode {
     private DcMotorEx shooter, counterRoller;
     private CRServo leftCR, rightCR;
     private Servo leftDolphin, rightDolphin;
-//     Important Constants
+    //     Important Constants
     private static final double SHOOTER_VELOCITY = 960;
     private static final double COUNTER_VELOCITY = 1160;
 
@@ -47,8 +47,6 @@ public class Red2 extends LinearOpMode {
     private static final long COLLECT_FLOWER_TIME_MS = 3000;
     private static final long LOWER_DOLPHIN_TIME_MS = 1000;
     private boolean hiveTipped = false;
-    private boolean done_execute = false;
-    private boolean done_auto = false;
     private Pose currentPose;
     private final ElapsedTime matchTimer = new ElapsedTime();
     private boolean forceParked = false;
@@ -58,11 +56,10 @@ public class Red2 extends LinearOpMode {
     private final Pose start = poseFactory.of(84, 9, 90);
     private final Pose shoot2 = poseFactory.of(84, 18, 90);
     private final Pose start_shoot2CP = poseFactory.of(78.889, 24.6596, 0);
-    private final Pose blueFlower1Start = poseFactory.of(94.5, 22.5, 270);
+    private final Pose blueFlower1Start = poseFactory.of(94.5, 23.5, 270);
     private final Pose blueFlower1End = poseFactory.of(94.5, 15.5, 270);
     private final Pose home = poseFactory.of(131, 23, 180);
 
-    private void doneAuto(){ done_auto = true;}
     // Commands
     private void dontShoot() {
         leftCR.setPower(0);
@@ -100,12 +97,12 @@ public class Red2 extends LinearOpMode {
                 telemetry.addLine("Waiting for tip...");
                 telemetry.update();
             }
-            if ((!forceParked && getRuntime() >= 25.0) || done_auto) {
+            if (!forceParked && getRuntime() >= 25.0) {
+                forceParked = true;
                 Scheduler.reset();
                 Scheduler.schedule(goHome());
                 telemetry.addLine("ABORTING");
                 telemetry.update();
-                forceParked = true;
                 break;
             }
         }
@@ -125,12 +122,15 @@ public class Red2 extends LinearOpMode {
                 //collect blueFlower1
                 follow(follower, shoot2_blueFlower1Start()),
                 instant(this::lowerDolphin),
+                waitMs(1000),
                 follow(follower, blueFlower1Start_blueFlower1End()),
                 waitMs(LOWER_DOLPHIN_TIME_MS),
                 follow(follower, blueFlower1End_blueFlower1Start()),
+                waitMs(1000),
                 instant(this::liftDolphin),
                 //return to shoot position
                 follow(follower, blueFlower1Start_shoot2()),
+                instant(this::waitForTip),
                 //shoot
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
@@ -207,7 +207,7 @@ public class Red2 extends LinearOpMode {
             follower.update();
             Scheduler.execute();
 
-            if ((!forceParked && getRuntime() >= 25.0) || done_auto) {
+            if ((!forceParked && getRuntime() >= 25.0)) {
                 Scheduler.reset();
                 telemetry.addLine("Start ABORTING");
                 Scheduler.schedule(goHome());
