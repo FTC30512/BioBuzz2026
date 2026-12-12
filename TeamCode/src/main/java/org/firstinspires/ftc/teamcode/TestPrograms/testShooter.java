@@ -9,7 +9,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
-@TeleOp(name = "testShooter", group = "Main")
+//@TeleOp(name = "testShooter", group = "Main")
 public class testShooter extends LinearOpMode {
     private Limelight3A limelight;
 

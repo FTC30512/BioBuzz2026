@@ -10,7 +10,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 
 
-@TeleOp
+//@TeleOp
 public class TestMotorANDServo extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {

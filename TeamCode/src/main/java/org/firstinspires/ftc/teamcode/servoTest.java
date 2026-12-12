@@ -8,7 +8,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 
-@TeleOp
+//@TeleOp
 public class servoTest extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
@@ -26,12 +26,12 @@ public class servoTest extends LinearOpMode {
 
             if (gamepad1.right_trigger>0.5) {
                 leftDolphin.setPosition(0.95);
-                rightDolphin.setPosition(0.675);
+                rightDolphin.setPosition(0.7);
 //                rightDolphin.setPosition(1);
 //                leftDolphin.setPosition(0);
             } else{
-                leftDolphin.setPosition(0.6);
-                rightDolphin.setPosition(0);
+                leftDolphin.setPosition(0.58);
+                rightDolphin.setPosition(0.05);
                 //rightDolphin.setPosition(0.65);
 //                leftDolphin.setPosition(0.45);
             }

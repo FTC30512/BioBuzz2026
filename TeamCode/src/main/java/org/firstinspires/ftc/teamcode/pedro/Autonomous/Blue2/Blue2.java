@@ -37,46 +37,47 @@ public class Blue2 extends LinearOpMode {
     private DcMotorEx shooter, counterRoller;
     private CRServo leftCR, rightCR;
     private Servo leftDolphin, rightDolphin;
-//     Important Constants
-    private static final double SHOOTER_VELOCITY = 960;
+    //     Important Constants
+    private static final double SHOOTER_VELOCITY = 970;
     private static final double COUNTER_VELOCITY = 1160;
-
 
     private final double Kp = 255.0, Ki = 0.0, Kd = 0.0, Kf = 11.62;
     private static final long SHOOT_TIME_MS = 2000;
     private static final long COLLECT_FLOWER_TIME_MS = 3000;
     private static final long LOWER_DOLPHIN_TIME_MS = 1000;
     private boolean hiveTipped = false;
-    private boolean done_execute = false;
-    private boolean done_auto = false;
     private Pose currentPose;
     private final ElapsedTime matchTimer = new ElapsedTime();
     private boolean forceParked = false;
     //Poses
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(84, 9, 90);
-    private final Pose shoot2 = poseFactory.of(84, 18, 90);
-    private final Pose start_shoot2CP = poseFactory.of(78.889, 24.6596, 0);
-    private final Pose blueFlower1Start = poseFactory.of(94.5, 22.5, 270);
-    private final Pose blueFlower1End = poseFactory.of(94.5, 15.5, 270);
+    private final Pose start = poseFactory.of(110, 9, 90);
+    private final Pose shoot = poseFactory.of(110, 12, 113);
+    //private final Pose start = poseFactory.of(83, 9, 90);
+    //private final Pose shoot = poseFactory.of(83, 12, 90);
+    private final Pose shoot_homeCP = poseFactory.of(83.44, 29.37, 0);
+    private final Pose blueFlower1Start = poseFactory.of(94.5, 24.5, 270);
+    private final Pose blueFlower1End = poseFactory.of(94.5, 18, 270);
+    private final Pose blueFlower1Backup = poseFactory.of(94.5, 19, 270); // 1 inch back from End
+    private final Pose shoot2 = poseFactory.of(116, 16, 125);
     private final Pose home = poseFactory.of(131, 23, 180);
 
-    private void doneAuto(){ done_auto = true;}
     // Commands
     private void dontShoot() {
         leftCR.setPower(0);
         rightCR.setPower(0);
         integration.setPower(0);
     }
+
     public void lowerDolphin() {
         leftDolphin.setPosition(0.95);
-        rightDolphin.setPosition(0.675);
+        rightDolphin.setPosition(0.7);
     }
 
     public void liftDolphin() {
-        leftDolphin.setPosition(0.6);
-        rightDolphin.setPosition(0);
+        leftDolphin.setPosition(0.58);
+        rightDolphin.setPosition(0.05);
     }
 
     // --- Shooting method ---
@@ -124,21 +125,29 @@ public class Blue2 extends LinearOpMode {
                 instant(this::dontShoot),
                 //collect blueFlower1
                 follow(follower, shoot2_blueFlower1Start()),
+                waitMs(200),
                 instant(this::lowerDolphin),
                 waitMs(1000),
+                // First pass in
                 follow(follower, blueFlower1Start_blueFlower1End()),
                 waitMs(LOWER_DOLPHIN_TIME_MS),
+                // Back up 1 inch and go back in to confirm all pollen is collected
+                follow(follower, blueFlower1End_blueFlower1Backup()),
+                follow(follower, blueFlower1Backup_blueFlower1End()),
+                waitMs(500),
+                // Pull back to start and lift
                 follow(follower, blueFlower1End_blueFlower1Start()),
                 waitMs(1000),
                 instant(this::liftDolphin),
+                waitMs(1000),
                 //return to shoot position
                 follow(follower, blueFlower1Start_shoot2()),
+                waitMs(500),
                 //shoot
                 instant(this::shoot),
                 waitMs(SHOOT_TIME_MS),
                 instant(this::dontShoot),
-                follow(follower, goToHome()),
-                waitMs(100)
+                follow(follower, goToHome())
         );
     }
     public Command goHome(){
@@ -165,7 +174,6 @@ public class Blue2 extends LinearOpMode {
         rightCR = hardwareMap.get(CRServo.class, "rightCR");
         leftDolphin = hardwareMap.get(Servo.class, "leftDolphin");
         rightDolphin = hardwareMap.get(Servo.class, "rightDolphin");
-        leftDolphin.setDirection(Servo.Direction.REVERSE);
         intake = hardwareMap.get(DcMotor.class, "Intake");
         shooter = hardwareMap.get(DcMotorEx.class, "Shooter");
         counterRoller = hardwareMap.get(DcMotorEx.class, "counterRoller");
@@ -176,6 +184,7 @@ public class Blue2 extends LinearOpMode {
         shooter.setDirection(DcMotorSimple.Direction.REVERSE);
         shooter.setVelocityPIDFCoefficients(250, 0, 1,  14.1);
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        leftDolphin.setDirection(Servo.Direction.REVERSE);
 
         telemetry.addLine("Ready");
         telemetry.update();
@@ -189,6 +198,7 @@ public class Blue2 extends LinearOpMode {
         }
         waitForStart();
         resetRuntime();
+        intake.setPower(-1);
         matchTimer.reset();
         schedule(Start());
 
@@ -207,8 +217,6 @@ public class Blue2 extends LinearOpMode {
             llResult = limelight.getLatestResult();
             currentPose = follower.pose();
 
-            intake.setPower(-1);
-
             follower.update();
             Scheduler.execute();
 
@@ -226,10 +234,11 @@ public class Blue2 extends LinearOpMode {
 
     //Paths
     public Path start_shoot2() {
-        return Paths.curve(start, start_shoot2CP, shoot2).linear(start, shoot2);
+        return Paths.line(start, shoot).linear(start, shoot);
+        //return Paths.curve(start, start_shoot2CP, shoot2).linear(start, shoot2);
     }
     public Path shoot2_blueFlower1Start() {
-        return Paths.line(shoot2, blueFlower1Start).linear(shoot2, blueFlower1Start);
+        return Paths.line(shoot, blueFlower1Start).linear(shoot, blueFlower1Start);
     }
     public Path blueFlower1Start_blueFlower1End() {
         return Paths.line(blueFlower1Start, blueFlower1End).linear(blueFlower1Start, blueFlower1End);
@@ -243,5 +252,13 @@ public class Blue2 extends LinearOpMode {
 
     public Path goToHome(){
         return Paths.line(currentPose, home).linear(currentPose, home);
+    }
+
+    public Path blueFlower1End_blueFlower1Backup() {
+        return Paths.line(blueFlower1End, blueFlower1Backup).linear(blueFlower1End, blueFlower1Backup);
+    }
+
+    public Path blueFlower1Backup_blueFlower1End() {
+        return Paths.line(blueFlower1Backup, blueFlower1End).linear(blueFlower1Backup, blueFlower1End);
     }
 }

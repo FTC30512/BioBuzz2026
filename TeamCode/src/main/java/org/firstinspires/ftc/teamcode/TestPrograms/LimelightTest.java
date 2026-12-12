@@ -8,7 +8,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
-@TeleOp
+//@TeleOp
 public class LimelightTest extends LinearOpMode {
     private DcMotor leftFront, leftRear, rightFront, rightRear;
     private GoBildaPinpointDriver pinpoint;

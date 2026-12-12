@@ -1,10 +1,3 @@
-// Controls:
-// gamepad1.b = resetHeading (software offset, safe mid-match)
-// gamepad1.y = reverse intake
-// gamepad1.dpad_up = turn off intake
-// gamepad1.right_trigger = auto-aim then shoot
-// gamepad1.left_bumper = lower/lift dolphin flap (toggle)
-
 package org.firstinspires.ftc.teamcode.TeleOp;
 
 import android.annotation.SuppressLint;
@@ -22,7 +15,6 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
-
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
@@ -30,35 +22,30 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 public class Teleop extends LinearOpMode {
     private ElapsedTime runtime = new ElapsedTime();
 
-    // --- Motors & Servos ---
     private DcMotor leftFront, leftRear, rightFront, rightRear, intake, integration;
     private DcMotorEx shooter, counterRoller;
     private CRServo leftCR, rightCR;
     private Servo leftDolphin, rightDolphin;
 
-    // --- Sensors ---
     private GoBildaPinpointDriver pinpoint;
     private Limelight3A limelight;
     private LLResult llResult;
 
-    // --- Helper Classes ---
     private Movement movement;
 
-    // --- Heading Offset ---
-    private double headingOffsetDeg = 0.0;
+    private double headingZeroDeg = 0;
+    private double headingTrimDeg = 0;
+    private boolean prevB = false;
 
-    // --- Shooter & Dolphin Variables ---
+    private double pinpointOffset = 0;
     private boolean is_lowered = false;
     private double tag_offset = 0;
     private final Pose2D home = new Pose2D(DistanceUnit.INCH, 11, 96, AngleUnit.DEGREES, 0);
-
     private final Pose2D hive1 = new Pose2D(DistanceUnit.INCH, 58, 57, AngleUnit.DEGREES, 0);
-
     private final Pose2D hive2 = new Pose2D(DistanceUnit.INCH, 58, 85, AngleUnit.DEGREES, 0);
 
     private boolean lastLeftTrigger = false;
 
-    // --- Auto-Aim & Shoot State Machine ---
     private enum ShootState {
         IDLE,
         AIMING,
@@ -70,80 +57,36 @@ public class Teleop extends LinearOpMode {
     private double lastTurnError = 0;
     private ElapsedTime aimTimer = new ElapsedTime();
     private ElapsedTime settleTimer = new ElapsedTime();
-    // --- Turning PD Constants ---
-    private static final double TURN_KP = 0.028;        // Snap speed toward target
-    private static final double TURN_KD = 0.0025;       // Damping to prevent overshoot/oscillation
-    private static final double MIN_TURN_POWER = 0.1;  // Minimum power to overcome static friction
-    private static final double MAX_TURN_POWER = 1;  // Maximum turn speed
+
+    private static final double TURN_KP = 0.028;
+    private static final double TURN_KD = 0.0025;
+    private static final double MIN_TURN_POWER = 0.1;
+    private static final double MAX_TURN_POWER = 1;
     private static final double AIM_TOLERANCE_DEG = 2;
-    private int shooter_vel = 950;
+    private int shooter_vel = 970;
     private boolean prevLeftBumper = false, prevRightBumper = false, calculated_distance = false;
-    public void calculateShooterSpeed(){
+
+    public void calculateShooterSpeed() {
         int temp_shoot;
         double distance = calculateDistance();
-        if(distance < 50){
-            shooter_vel = (int)(950 - (50 - distance));
+        if (distance < 50) {
+            shooter_vel = (int) (950 - (50 - distance));
+        } else if (distance >= 50 && distance < 60) {
+            shooter_vel = (int) (950 + (distance - 50) * 3.5);
+        } else if (distance >= 60 && distance < 70) {
+            shooter_vel = (int) (985 + (distance - 60) * 7.5);
+        } else if (distance >= 70 && distance < 80) {
+            shooter_vel = (int) (1060 + (distance - 70) * 6.5);
+        } else {
+            shooter_vel = (int) (1125 + (distance - 80) * 8);
         }
-        else if (distance >= 50 && distance < 60)
-        {
-            shooter_vel = (int)(950 + (distance - 50) * 3.5);
-        }
-        else if (distance >= 60 && distance < 70)
-        {
-            shooter_vel = (int)(985 + (distance - 60) * 7.5);
-        }
-        else if (distance >= 70 && distance < 80)
-        {
-            shooter_vel = (int)(1060 + (distance - 70) * 6.5);
-        }
-        else{
-            shooter_vel = (int)(1125 + (distance - 80) * 8);
-        }
-//        else if(calculateDistance() > 40 && calculateDistance() < 50 ){
-//            temp_shoot = 980;
-//        }
-//        else if(calculateDistance() > 50 && calculateDistance() < 60 ){
-//            temp_shoot = 1025;
-//        }
-//        else if(calculateDistance() > 60 && calculateDistance() < 65 ){
-//            temp_shoot = 1100;
-//        }
-//        else if(calculateDistance() > 65 && calculateDistance() < 70 ){
-//            temp_shoot = 1115;
-//        }
-//        else if(calculateDistance() > 70 && calculateDistance() < 80 ){
-//            temp_shoot = 1150;
-//        }
-//         else if(calculateDistance() > 80){
-//            temp_shoot = 1175;
-//        }
-
-        boolean currLeftBumper = gamepad1.left_bumper;
-        boolean currRightBumper = gamepad1.right_bumper;
-
-        if (currLeftBumper && !prevLeftBumper) {
-            shooter_vel -= 5;
-        }
-        if (currRightBumper && !prevRightBumper) {
-            shooter_vel += 5;
-        }
-
-        prevLeftBumper = currLeftBumper;
-        prevRightBumper = currRightBumper;
-
-        //shooter_vel = (int)Math.ceil(3.5 * calculateDistance() + 830);
     }
 
-    @SuppressLint("DefaultLocale")
     @Override
     public void runOpMode() {
-
-
-        // --- Initialize hardware ---
         initHardware();
         liftDolphin();
 
-        // --- Initialize helpers ---
         movement = new Movement(leftFront, leftRear, rightFront, rightRear, gamepad1, telemetry);
 
         telemetry.addData("Pinpoint Status", pinpoint.getDeviceStatus());
@@ -153,27 +96,35 @@ public class Teleop extends LinearOpMode {
 
         waitForStart();
 
-        if (shooter != null && counterRoller != null){
-
-            shooter.setVelocity(1015);
+        if (shooter != null && counterRoller != null) {
+            shooter.setVelocity(shooter_vel);
             counterRoller.setVelocity(1210);
 
-            while (Math.abs(shooter.getVelocity() - 1015) > 80 && Math.abs(counterRoller.getVelocity() - 1210) > 80){
+            while (Math.abs(shooter.getVelocity() - shooter_vel) > 60 && Math.abs(counterRoller.getVelocity() - 1210) > 60) {
                 sleep(10);
             }
         }
 
-        // --- Main loop ---
         while (opModeIsActive()) {
             pinpoint.update();
-            calculateShooterSpeed();
+            //calculateShooterSpeed();
             shooter.setVelocity(shooter_vel);
 
-            if (gamepad1.b) {
+            boolean currB = gamepad1.b;
+            if (currB && !prevB) {
                 resetHeading();
             }
+            prevB = currB;
 
-            if (gamepad1.x){
+            if (gamepad1.dpadRightWasPressed()) {
+                headingTrimDeg += 1.0;
+            }
+
+            if (gamepad1.dpadLeftWasPressed()) {
+                headingTrimDeg -= 1.0;
+            }
+
+            if (gamepad1.x) {
                 pinpoint.setPosition(
                         new Pose2D(
                                 DistanceUnit.INCH,
@@ -185,7 +136,6 @@ public class Teleop extends LinearOpMode {
                 );
             }
 
-            // --- Intake ---
             if (gamepad1.y) {
                 intake.setPower(-1);
             } else {
@@ -200,15 +150,21 @@ public class Teleop extends LinearOpMode {
             llResult = limelight.getLatestResult();
 
             boolean triggerPressed = gamepad1.right_trigger > 0.5;
+            boolean directShootPressed = gamepad1.a;
 
             if (triggerPressed) {
                 handleAutoAimAndShoot();
+            } else if (directShootPressed) {
+                shootState = ShootState.SHOOTING;
+                leftCR.setPower(-1);
+                rightCR.setPower(1);
+                integration.setPower(-1);
+                movement.drive(Math.toRadians(getHeading()));
             } else {
                 shootState = ShootState.IDLE;
                 leftCR.setPower(0);
                 rightCR.setPower(0);
                 integration.setPower(0);
-
                 movement.drive(Math.toRadians(getHeading()));
             }
 
@@ -222,19 +178,9 @@ public class Teleop extends LinearOpMode {
             }
             lastLeftTrigger = currentLeftTrigger;
 
-            // --- Telemetry ---
             telemetry.addData("Pinpoint Status", pinpoint.getDeviceStatus());
             telemetry.addData("Shoot State", shootState);
             telemetry.addData("Current Heading", String.format("%.2f", getHeading()));
-            //telemetry.addData("Target Heading", String.format("%.2f", targetHeadingDeg));
-//            if (llResult != null && llResult.isValid()) {
-//                telemetry.addData("Tag Detected", true);
-//                telemetry.addData("Tx", String.format("%.2f", llResult.getTx()));
-//                telemetry.addData("Ty", String.format("%.2f", llResult.getTy()));
-//                telemetry.addData("Ta", String.format("%.2f", llResult.getTa()));
-//            } else {
-//                telemetry.addData("Tag Detected", false);
-//            }
             telemetry.addData("Position: ", "[ %.2f, %.2f ]",
                     pinpoint.getPosition().getX(DistanceUnit.INCH),
                     pinpoint.getPosition().getY(DistanceUnit.INCH));
@@ -245,7 +191,6 @@ public class Teleop extends LinearOpMode {
         }
     }
 
-    // --- Hardware initialization method ---
     private void initHardware() {
         leftFront = hardwareMap.dcMotor.get("leftFront");
         leftRear = hardwareMap.dcMotor.get("leftRear");
@@ -265,21 +210,20 @@ public class Teleop extends LinearOpMode {
         counterRoller.setVelocityPIDFCoefficients(3, 0, 0, 14.78);
         counterRoller.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         shooter.setDirection(DcMotorSimple.Direction.REVERSE);
-        shooter.setVelocityPIDFCoefficients(250, 0, 1,  14.1);
-
+        shooter.setVelocityPIDFCoefficients(250, 0, 1, 14.1);
 
         leftFront.setDirection(DcMotor.Direction.REVERSE);
         leftRear.setDirection(DcMotor.Direction.REVERSE);
         rightRear.setDirection(DcMotor.Direction.REVERSE);
         shooter.setDirection(DcMotorSimple.Direction.REVERSE);
         intake.setDirection(DcMotorSimple.Direction.REVERSE);
+        leftDolphin.setDirection(Servo.Direction.REVERSE);
 
         for (DcMotor m : new DcMotor[]{leftFront, leftRear, rightFront, rightRear}) {
             m.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         }
 
-        // Pinpoint Odometry
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
         pinpoint.setOffsets(-7.25, -6.0, DistanceUnit.INCH);
 
@@ -301,9 +245,9 @@ public class Teleop extends LinearOpMode {
             sleep(20);
         }
 
-        headingOffsetDeg = pinpoint.getHeading(AngleUnit.DEGREES);
+        headingZeroDeg = pinpoint.getHeading(AngleUnit.DEGREES);
+        headingTrimDeg = 0;
 
-        // Limelight
         limelight = hardwareMap.get(Limelight3A.class, "limelight");
         limelight.pipelineSwitch(1);
         limelight.start();
@@ -313,15 +257,16 @@ public class Teleop extends LinearOpMode {
 
     public void lowerDolphin() {
         leftDolphin.setPosition(0.95);
-        rightDolphin.setPosition(0.675);
+        rightDolphin.setPosition(0.7);
+        is_lowered = true;
     }
 
     public void liftDolphin() {
-        leftDolphin.setPosition(0.6);
-        rightDolphin.setPosition(0);
+        leftDolphin.setPosition(0.58);
+        rightDolphin.setPosition(0.05);
+        is_lowered = false;
     }
 
-    // --- Aim First, Then Shoot ---
     private void handleAutoAimAndShoot() {
         switch (shootState) {
             case IDLE:
@@ -370,7 +315,6 @@ public class Teleop extends LinearOpMode {
                 leftCR.setPower(-1);
                 rightCR.setPower(1);
                 integration.setPower(-1);
-
                 break;
         }
     }
@@ -386,7 +330,8 @@ public class Teleop extends LinearOpMode {
     }
 
     private double getHeading() {
-        return normalizeAngle(pinpoint.getHeading(AngleUnit.DEGREES) - headingOffsetDeg);
+        double rawDeg = pinpoint.getHeading(AngleUnit.DEGREES);
+        return normalizeAngle((rawDeg - headingZeroDeg) + headingTrimDeg);
     }
 
     private double getRawHeading() {
@@ -401,33 +346,36 @@ public class Teleop extends LinearOpMode {
     }
 
     public void resetHeading() {
-        pinpoint.setHeading(0, AngleUnit.DEGREES);
-        headingOffsetDeg = pinpoint.getHeading(AngleUnit.DEGREES);
+        pinpoint.update();
+        headingZeroDeg = pinpoint.getHeading(AngleUnit.DEGREES);
+        headingTrimDeg = 0;
     }
-    public double calculateHeading(){
+
+    public double calculateHeading() {
         double x_offset = 0, y_offset = 0;
 
-        if (pinpoint.getPosition().getY(DistanceUnit.INCH) < 72){
-            x_offset = hive1.getX(DistanceUnit.INCH)- pinpoint.getPosX(DistanceUnit.INCH);
-            y_offset = hive1.getY(DistanceUnit.INCH)- pinpoint.getPosY(DistanceUnit.INCH);
+        if (pinpoint.getPosition().getY(DistanceUnit.INCH) < 72) {
+            x_offset = hive1.getX(DistanceUnit.INCH) - pinpoint.getPosX(DistanceUnit.INCH);
+            y_offset = hive1.getY(DistanceUnit.INCH) - pinpoint.getPosY(DistanceUnit.INCH);
         } else {
-            x_offset = hive2.getX(DistanceUnit.INCH)- pinpoint.getPosX(DistanceUnit.INCH);
-            y_offset = hive2.getY(DistanceUnit.INCH)- pinpoint.getPosY(DistanceUnit.INCH);
+            x_offset = hive2.getX(DistanceUnit.INCH) - pinpoint.getPosX(DistanceUnit.INCH);
+            y_offset = hive2.getY(DistanceUnit.INCH) - pinpoint.getPosY(DistanceUnit.INCH);
         }
 
-        return Math.toDegrees(Math.atan2(y_offset,x_offset));
+        return Math.toDegrees(Math.atan2(y_offset, x_offset));
     }
-    public double calculateDistance(){
+
+    public double calculateDistance() {
         double x_offset = 0, y_offset = 0;
 
-        if (pinpoint.getPosition().getY(DistanceUnit.INCH) < 72){
-            x_offset = hive1.getX(DistanceUnit.INCH)- pinpoint.getPosX(DistanceUnit.INCH);
-            y_offset = hive1.getY(DistanceUnit.INCH)- pinpoint.getPosY(DistanceUnit.INCH);
+        if (pinpoint.getPosition().getY(DistanceUnit.INCH) < 72) {
+            x_offset = hive1.getX(DistanceUnit.INCH) - pinpoint.getPosX(DistanceUnit.INCH);
+            y_offset = hive1.getY(DistanceUnit.INCH) - pinpoint.getPosY(DistanceUnit.INCH);
         } else {
-            x_offset = hive2.getX(DistanceUnit.INCH)- pinpoint.getPosX(DistanceUnit.INCH);
-            y_offset = hive2.getY(DistanceUnit.INCH)- pinpoint.getPosY(DistanceUnit.INCH);
+            x_offset = hive2.getX(DistanceUnit.INCH) - pinpoint.getPosX(DistanceUnit.INCH);
+            y_offset = hive2.getY(DistanceUnit.INCH) - pinpoint.getPosY(DistanceUnit.INCH);
         }
-        return Math.sqrt(x_offset*x_offset + y_offset * y_offset);
-    }
 
+        return Math.sqrt(x_offset * x_offset + y_offset * y_offset);
+    }
 }
